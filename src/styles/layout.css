@@ -1413,9 +1413,9 @@
     position: relative;
     left: auto;
     top: auto;
-    margin: 0 0 12px var(--page-gutter);
-    width: 150px;
-    height: 150px;
+    margin: 0 0 18px var(--page-gutter);
+    width: 132px;
+    height: 132px;
   }
 }
 
@@ -1501,7 +1501,7 @@
 
 @media (max-width: 820px) {
   .site-footer-andreas {
-    min-height: 540px;
+    min-height: 680px;
   }
 
   .site-footer-words {

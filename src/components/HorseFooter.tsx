@@ -260,14 +260,19 @@ export function HorseFooter() {
     const white = styles.getPropertyValue('--palette-b0').trim() || '#FFFFFF';
 
     const t = 0.8;
-    const wFactor = m >= 1200 ? t : m >= 810 ? t * 1.2 : t * 1.9;
+    const wFactor = m >= 1200 ? t : m >= 810 ? t * 1.2 : t * 1.8;
     const zGap = m >= 810 ? 40 : 16;
+    const mobileSunReserve = m <= 820 ? 156 : 0;
     const crop = 17;
     const gutter = m >= 1024 ? 88 : m >= 810 ? 32 : 16;
     const maxW = Math.min(m - 2 * gutter, 1360);
-    const horseW = Math.min(m * wFactor, maxW, ((g - x - zGap) * 25) / (crop + 1));
+    const horseW = Math.min(
+      m * wFactor,
+      maxW,
+      ((g - x - mobileSunReserve - zGap) * 25) / (crop + 1)
+    );
     const box = {
-      x: m >= 810 ? (m - horseW) / 2 : gutter,
+      x: m >= 810 ? (m - horseW) / 2 : (m - horseW) / 2,
       y: g - (horseW * crop) / 25,
       w: horseW,
     };
