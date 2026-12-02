@@ -1,7 +1,74 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, MoreVertical, X } from 'lucide-react';
 import { PROJECTS, SITE_INFO } from '../data/studioData';
-import { HORSE_PATH_D } from './HorseFooter';
+import { drawArticulatedHorse, gallopPose, HORSE_PATH_D } from './HorseFooter';
+
+function NavGallopHorse({ paused }: { paused: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phaseRef = useRef(0);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const w = 28;
+    const h = 24;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+
+    let rafId = 0;
+    let prevNow = performance.now();
+
+    const drawFrame = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - prevNow) / 1000));
+      prevNow = now;
+      phaseRef.current = (phaseRef.current + (dt * 1000) / 600) % 1;
+
+      const color = getComputedStyle(canvas).color || '#000000';
+      const scale = Math.min(w / 29, h / 24);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.translate(w / 2, h / 2 + 0.5);
+      ctx.scale(scale, scale);
+      ctx.translate(-12.5, -10.2);
+      ctx.fillStyle = color;
+      drawArticulatedHorse(ctx, gallopPose(phaseRef.current, 0.85), HORSE_PATH_D);
+      ctx.restore();
+    };
+
+    const loop = (now: number) => {
+      rafId = 0;
+      if (!pausedRef.current) {
+        drawFrame(now);
+      } else {
+        prevNow = now;
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+
+    drawFrame(performance.now());
+    rafId = requestAnimationFrame(loop);
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      style={{ width: 28, height: 24, display: 'block' }}
+    />
+  );
+}
 
 interface FloatingNavProps {
   onOpenAsk: () => void;
@@ -82,9 +149,7 @@ export function FloatingNav({ onOpenAsk }: FloatingNavProps) {
                 aria-label="Rahul Achari — Open menu"
                 onClick={() => setPanelOpen((v) => !v)}
               >
-                <svg viewBox="0 0 25 21" width="22" height="19" aria-hidden="true">
-                  <path d={HORSE_PATH_D} fill="currentColor" />
-                </svg>
+                <NavGallopHorse paused={away && !panelOpen} />
               </button>
 
               <nav className="andreas-links" aria-label="Primary navigation">
