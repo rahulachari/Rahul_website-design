@@ -1,0 +1,86 @@
+/* Design Tokens — DESIGN.md + exact andreas.vision azure & editorial scales */
+:root {
+  /* Core Palette (DESIGN.md) */
+  --palette-b0: #FFFFFF;
+  --palette-b10: #F6F6F6;
+  --palette-b20: #EBEBEB;
+  --palette-b40: #9B9B9B;
+  --palette-b60: #646464;
+  --palette-b100: #000000;
+  --palette-accent: #44CC88;
+
+  /* Exact andreas.vision Sky Azure Palette (observed in screenshots) */
+  --palette-blue: #14AEFF;
+  --palette-blue-light: #8ED8FF;
+
+  /* Aliases */
+  --color-bg: var(--palette-b0);
+  --color-bg-alt: var(--palette-b10);
+  --color-ink: var(--palette-b100);
+  --color-ink-muted: var(--palette-b60);
+  --color-ink-secondary: var(--palette-b40);
+  --color-accent: var(--palette-accent);
+
+  --sky-deep: var(--palette-blue);
+  --sky-mid: var(--palette-blue-light);
+  --sky-pale: var(--palette-b0);
+
+  --color-line: color-mix(in srgb, var(--palette-b100) 9%, transparent);
+  --color-line-faded: color-mix(in srgb, var(--palette-b100) 6%, transparent);
+  --color-pill: #F3F3F3;
+  --color-pill-hover: #E8E8E8;
+
+  /* Typography */
+  --font-site: "Geist Variable", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --font-site-highlight: "TRJN DaVinci", "Newsreader Variable", "Cormorant Garamond", Georgia, serif;
+
+  /* Exact andreas.vision Fluid Display Scales */
+  --type-display: clamp(44px, 7.2vw + 12px, 120px);
+  --type-title: clamp(48px, 6.2vw + 8px, 112px);
+  --type-statement: clamp(36px, 3vw + 16px, 64px);
+
+  /* Spacing & Gutter */
+  --page-gutter: clamp(20px, 5.5vw, 88px);
+  --bar-top: 24px;
+  --bar-row: 54px;
+
+  /* Shapes (Pinned to DESIGN.md radius set) */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-tab: 12px 0px 0px;
+  --radius-xl: 14px;
+  --radius-card: 16px;
+  --radius-panel: 28px;
+  --radius-hero: 40px;
+  --radius-circle: 50%;
+  --radius-pill: 999px;
+  --radius-full: 9999px;
+
+  /* Elevation */
+  --shadow-sm: rgba(0, 0, 0, 0.03) 0px 0px 0px 1px;
+  --shadow-line: rgba(0, 0, 0, 0.08) 0px 0px 0px 1px;
+  --shadow-inset: color(srgb 1 1 1 / 0.06) 1px -1.2px 2.3px 0px inset;
+
+  /* Motion */
+  --ease-drift: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-opacity: cubic-bezier(0.2, 0.715, 0.205, 0.99);
+  --ease-scale: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-flow: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --bar-top: 20px;
+    --page-gutter: clamp(20px, 4vw, 40px);
+  }
+}
+
+@media (max-width: 820px) {
+  :root {
+    --bar-top: 12px;
+    --bar-row: 48px;
+    --page-gutter: 16px;
+  }
+}

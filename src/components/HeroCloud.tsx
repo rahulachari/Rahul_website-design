@@ -1,0 +1,134 @@
+import { useEffect, useRef, useState } from 'react';
+import { PixelSkyCanvas, type BoxRect } from './PixelSkyCanvas';
+import { WordReveal, type WordSegment } from './WordReveal';
+import { SITE_INFO } from '../data/studioData';
+
+const BEFORE_SEGMENTS: WordSegment[] = [
+  { text: 'Designer who ', highlight: true },
+  { text: 'ships with vision', highlight: true },
+];
+
+const AFTER_LEAD: WordSegment[] = [{ text: 'Websites', highlight: true }];
+
+const AFTER_REST: WordSegment[] = [
+  { text: 'and products built to convert', highlight: true },
+];
+
+export function HeroCloud() {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const stickyRef = useRef<HTMLDivElement | null>(null);
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const bioRef = useRef<HTMLParagraphElement | null>(null);
+  const slotRef = useRef<HTMLSpanElement | null>(null);
+
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [clearBoxes, setClearBoxes] = useState<BoxRect[]>([]);
+  const [slotRect, setSlotRect] = useState<{ x: number; y: number; size: number } | null>(null);
+
+  useEffect(() => {
+    const measure = () => {
+      const sticky = stickyRef.current;
+      const title = titleRef.current;
+      const bio = bioRef.current;
+      const slot = slotRef.current;
+      if (!sticky || !title) return;
+
+      const sRect = sticky.getBoundingClientRect();
+      const toLocal = (r: DOMRect): BoxRect => ({
+        x: r.left - sRect.left,
+        y: r.top - sRect.top,
+        w: r.width,
+        h: r.height,
+      });
+
+      const n = toLocal(title.getBoundingClientRect());
+      const boxes: BoxRect[] = [n];
+      if (bio) {
+        const u = toLocal(bio.getBoundingClientRect());
+        boxes.push(u, { x: u.x, y: n.y, w: u.w, h: u.y + u.h - n.y });
+      }
+      setClearBoxes(boxes);
+
+      if (slot) {
+        const sl = toLocal(slot.getBoundingClientRect());
+        setSlotRect({ x: sl.x, y: sl.y, size: Math.max(sl.h, 24) });
+      }
+    };
+
+    const handleScroll = () => {
+      const track = trackRef.current;
+      if (!track) return;
+      const rect = track.getBoundingClientRect();
+      const scrollable = Math.max(1, rect.height - window.innerHeight);
+      const p = Math.max(0, Math.min(1, -rect.top / scrollable));
+      setScrollProgress(p);
+    };
+
+    measure();
+    handleScroll();
+
+    const ro = new ResizeObserver(measure);
+    if (stickyRef.current) ro.observe(stickyRef.current);
+    if (titleRef.current) ro.observe(titleRef.current);
+    document.fonts.ready.then(measure);
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', measure);
+
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+
+  const outVal = Math.min(1, scrollProgress / 0.3);
+  const swapped = scrollProgress >= 0.62;
+  const bioOpacity = 1;
+
+  return (
+    <section id="top" ref={trackRef} className="andreas-hero-track" aria-label="Hero">
+      <div
+        ref={stickyRef}
+        className={`andreas-hero-sticky ${swapped ? 'swapped' : ''}`}
+        style={
+          {
+            '--out': String(outVal),
+            '--bio': String(bioOpacity),
+          } as React.CSSProperties
+        }
+      >
+        <PixelSkyCanvas
+          clearBoxes={clearBoxes}
+          slotRect={slotRect}
+          scrollProgress={scrollProgress}
+          peek={80}
+          seed={12}
+        />
+
+        <div className="andreas-hero-copy">
+          <h1
+            ref={titleRef}
+            className="andreas-hero-title"
+            aria-label="Designer who ships with vision — Websites and products built to convert"
+          >
+            <span className="hero-before" aria-hidden="true">
+              <WordReveal segments={BEFORE_SEGMENTS} baseDelayMs={120} staggerMs={70} wordMs={500} />
+            </span>
+            <span className="hero-after" aria-hidden="true">
+              <WordReveal segments={AFTER_LEAD} baseDelayMs={0} staggerMs={65} wordMs={460} />
+              <span ref={slotRef} className="hero-slot" />{' '}
+              <WordReveal segments={AFTER_REST} baseDelayMs={80} staggerMs={65} wordMs={460} />
+            </span>
+          </h1>
+
+          <p ref={bioRef} className="andreas-hero-bio">
+            I&rsquo;m {SITE_INFO.name}, designing precise, joyful business websites and the systems
+            underneath—from first sketch to production across Akshara, ROVERA, GSCMS, and VOICEOS
+            (MAXI) so your team ships and your business grows.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,348 @@
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--palette-b0);
+  color: var(--palette-b100);
+  font-family: var(--font-site);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  background: var(--palette-b0);
+  color: var(--palette-b100);
+  font-family: var(--font-site);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-x: clip;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+.editorial-italic {
+  font-family: var(--font-site-highlight);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.mono-label {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   ANDREAS.VISION WORD-TEXT / WORD-DRIFT / WORD-MARK KEYFRAMES
+   ============================================================================ */
+@keyframes word-mark {
+  0% {
+    opacity: 0;
+    scale: 1;
+  }
+  1% {
+    opacity: 1;
+    scale: 1;
+  }
+  15% {
+    scale: 1.5;
+  }
+  30% {
+    scale: 2;
+  }
+  55% {
+    opacity: 0;
+    scale: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes word-text {
+  0% {
+    opacity: 0;
+    scale: 0.35;
+  }
+  30% {
+    opacity: 1;
+    scale: 0.35;
+  }
+  45% {
+    scale: 0.65;
+  }
+  55%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes word-drift {
+  from {
+    translate: calc(var(--dir, 1) * 0.08em) 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+/* ============================================================================
+   ANDREAS.VISION FLOW-IN SCROLL REVEAL (1.5s / 1.9s / 2.1s)
+   ============================================================================ */
+@keyframes flow-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+[data-flow] {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+[data-flow='in'] {
+  animation: flow-in 1.5s var(--ease-flow) both;
+}
+
+[data-flow='in'][data-flow-delay='1'] {
+  animation: flow-in 1.9s var(--ease-flow) 0.12s both;
+}
+
+[data-flow='in'][data-flow-delay='2'] {
+  animation: flow-in 2.1s var(--ease-flow) 0.06s both;
+}
+
+/* ============================================================================
+   ANDREAS.VISION CARD HOVER ENGINE (1.03::before + 1.06 media + view arrow)
+   ============================================================================ */
+.lift-link {
+  position: relative;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.lift-card {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  border-radius: var(--radius-panel);
+  box-shadow: 0 0 0 1px var(--color-line-faded);
+  transition: transform 100ms ease-out;
+}
+
+.lift-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--palette-b10);
+  transition: scale 300ms var(--ease-scale);
+}
+
+.lift-media-clip {
+  overflow: hidden;
+  border-radius: inherit;
+  width: 100%;
+  height: 100%;
+}
+
+.lift-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 600ms var(--ease-scale);
+}
+
+.view-badge {
+  position: absolute;
+  top: max(10px, calc(var(--radius-panel) - 20px));
+  right: max(10px, calc(var(--radius-panel) - 20px));
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  color: var(--palette-b100);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow-line);
+  transition:
+    background-color 100ms ease-out,
+    color 100ms ease-out,
+    transform 320ms var(--ease-drift);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lift-link:hover .lift-card::before {
+    scale: 1.03;
+  }
+
+  .lift-link:hover .lift-media {
+    scale: 1.06;
+  }
+
+  .lift-link:hover .view-badge {
+    background: var(--palette-b100);
+    color: var(--palette-b0);
+    transform: translateY(-2px);
+  }
+}
+
+.lift-link:active .lift-card {
+  transform: scale(0.99);
+}
+
+.lift-link:focus-visible {
+  outline: none;
+}
+
+.lift-link:focus-visible .lift-card {
+  outline: 2px solid var(--palette-b100);
+  outline-offset: 4px;
+}
+
+/* Signature andreas.vision Dual Pill CTA */
+.pills-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pill-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: var(--radius-full);
+  background: var(--palette-b100);
+  color: var(--palette-b0);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: transform 100ms ease-out, background-color 100ms ease-out;
+}
+
+.pill-round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--palette-b100);
+  color: var(--palette-b0);
+  transition: transform 100ms ease-out, background-color 100ms ease-out;
+}
+
+.pills-cta:hover .pill-main,
+.pills-cta:hover .pill-round {
+  transform: scale(1.015);
+}
+
+.pills-cta:active .pill-main,
+.pills-cta:active .pill-round {
+  transform: scale(0.97);
+}
+
+.pills-cta:hover .pill-arrow {
+  animation: arrow-nudge 400ms var(--ease-drift) both;
+}
+
+@keyframes arrow-nudge {
+  40% {
+    transform: translateX(4px);
+  }
+}
+
+.pills-cta.on-blue .pill-main,
+.pills-cta.on-blue .pill-round {
+  background: var(--palette-b100);
+  color: var(--palette-b0);
+}
+
+.pills-cta:focus-visible {
+  outline: none;
+}
+
+.pills-cta:focus-visible .pill-main,
+.pills-cta:focus-visible .pill-round {
+  outline: 2px solid var(--palette-b100);
+  outline-offset: 3px;
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  [data-flow] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    animation: none !important;
+  }
+
+  .word-chip-text,
+  .word-chip-mark {
+    animation: none !important;
+    opacity: 1 !important;
+    scale: 1 !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
