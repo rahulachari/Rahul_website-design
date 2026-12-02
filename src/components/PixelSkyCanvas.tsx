@@ -106,12 +106,17 @@ export function PixelSkyCanvas({
   const progressRef = scrollProgressRef ?? internalProgressRef;
   const clearRef = useRef(clearBoxes);
   const slotRef = useRef(slotRect);
+  const renderNowRef = useRef<(() => void) | null>(null);
 
   if (!scrollProgressRef) {
     internalProgressRef.current = scrollProgress;
   }
   clearRef.current = clearBoxes;
   slotRef.current = slotRect;
+
+  useEffect(() => {
+    renderNowRef.current?.();
+  }, [clearBoxes, slotRect]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -233,9 +238,9 @@ export function PixelSkyCanvas({
         }
       }
 
-      // Animated pixel sky-cube arcing into headline .slot so it lands right when headline swaps (prog >= 0.62)
+      // Animated pixel sky-cube arcing into headline .slot until swapped (prog >= 0.62 hands off to inline PixelSlotCube)
       const slot = slotRef.current;
-      if (slot && slot.size > 0 && prog > 0.06) {
+      if (slot && slot.size > 0 && prog > 0.06 && prog < 0.62) {
         const homeSize = Math.min(width, height) * 0.16;
         const homeX = width * 0.5 - homeSize * 0.5;
         const homeY = height * 0.5 - homeSize * 0.5;
@@ -306,6 +311,9 @@ export function PixelSkyCanvas({
       { threshold: 0 }
     );
     io.observe(canvas);
+    renderNowRef.current = () => {
+      if (inView) render(performance.now());
+    };
     resize();
 
     startLoop();
@@ -318,6 +326,7 @@ export function PixelSkyCanvas({
     }
 
     return () => {
+      renderNowRef.current = null;
       ro.disconnect();
       io.disconnect();
       if (prefersReduced) {
@@ -339,6 +348,112 @@ export function PixelSkyCanvas({
         height: '100%',
         display: 'block',
         pointerEvents: 'none',
+      }}
+    />
+  );
+}
+
+/**
+ * Self-contained animated pixel sky-cube rendered directly inside `.hero-slot`
+ * so the box between headline words is always crisp and pixel-locked on any viewport.
+ */
+export function PixelSlotCube({ active, seed = 16 }: { active: boolean; seed?: number }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const styles = getComputedStyle(document.documentElement);
+    const deep = styles.getPropertyValue('--sky-deep').trim() || '#009EFF';
+    const mid = styles.getPropertyValue('--sky-mid').trim() || '#82D4FF';
+
+    let rafId = 0;
+    let lastDraw = -Infinity;
+    let size = 32;
+    let dpr = 1;
+    let palette: Array<string | CanvasPattern> = [];
+    const startTime = performance.now();
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      size = Math.max(16, Math.round(Math.min(rect.width || 32, rect.height || 32)));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(size * dpr);
+      canvas.height = Math.round(size * dpr);
+      const stepPx = Math.max(1, Math.round((dpr * size) / 20));
+      palette = [
+        deep,
+        createCheckerPattern(ctx, deep, mid, stepPx),
+        mid,
+        createCheckerPattern(ctx, mid, '#CFEFFF', stepPx),
+      ];
+      draw(performance.now());
+    };
+
+    const draw = (now: number) => {
+      if (!palette.length) return;
+      const elapsedSec = prefersReduced ? 0 : (now - startTime) / 1000;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const across = 8;
+      const step = size / across;
+      for (let row = 0; row < across; row++) {
+        for (let col = 0; col < across; col++) {
+          const nx = (col + 0.5) / across - 0.5;
+          const ny = (row + 0.5) / across - 0.5;
+          if (Math.hypot(nx, ny) > 0.62) continue;
+          const val = fbm((col + elapsedSec * 1.4) * 0.24, row * 0.24, seed);
+          const tIdx = Math.min(3, quantizeTone(val));
+          ctx.fillStyle = palette[tIdx];
+          ctx.fillRect(
+            Math.round(col * step * dpr),
+            Math.round(row * step * dpr),
+            Math.ceil(step * dpr),
+            Math.ceil(step * dpr)
+          );
+        }
+      }
+    };
+
+    const loop = (now: number) => {
+      rafId = 0;
+      if (!active || prefersReduced) return;
+      if (now - lastDraw >= 1000 / 24) {
+        lastDraw = now;
+        draw(now);
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+    resize();
+
+    if (active && !prefersReduced) {
+      rafId = requestAnimationFrame(loop);
+    }
+
+    return () => {
+      ro.disconnect();
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [active, seed]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      style={{
+        display: 'block',
+        width: '100%',
+        height: '100%',
+        opacity: active ? 1 : 0,
+        transition: 'opacity 140ms ease-out',
       }}
     />
   );

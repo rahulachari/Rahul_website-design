@@ -395,11 +395,12 @@
 }
 
 .hero-slot {
+  position: relative;
   display: inline-block;
-  width: 0.78em;
-  height: 0.78em;
-  margin-inline: 0.08em 0.04em;
-  vertical-align: -0.02em;
+  width: 0.86em;
+  height: 0.86em;
+  margin-inline: 0.1em 0.06em;
+  vertical-align: -0.06em;
 }
 
 .andreas-hero-bio {

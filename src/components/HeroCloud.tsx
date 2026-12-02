@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PixelSkyCanvas, type BoxRect } from './PixelSkyCanvas';
+import { PixelSkyCanvas, PixelSlotCube, type BoxRect } from './PixelSkyCanvas';
 import { WordReveal, type WordSegment } from './WordReveal';
 import { SITE_INFO } from '../data/studioData';
 
@@ -132,7 +132,9 @@ export function HeroCloud() {
             </span>
             <span className="hero-after" aria-hidden="true">
               <WordReveal segments={AFTER_LEAD} baseDelayMs={0} staggerMs={65} wordMs={460} />
-              <span ref={slotRef} className="hero-slot" />{' '}
+              <span ref={slotRef} className="hero-slot">
+                <PixelSlotCube active={swapped} />
+              </span>{' '}
               <WordReveal segments={AFTER_REST} baseDelayMs={80} staggerMs={65} wordMs={460} />
             </span>
           </h1>
