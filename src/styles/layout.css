@@ -832,17 +832,26 @@
 
 .values-track {
   position: relative;
-  height: 220svh;
+  height: 320svh;
 }
 
 .values-sticky {
-  --blue: 1;
-  --copy: 1;
+  --blue: 0;
+  --copy: 0;
   position: sticky;
   top: 0;
   height: 100svh;
   overflow: hidden;
+  background: var(--palette-b0);
+}
+
+.values-sticky::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: var(--palette-blue);
+  opacity: var(--blue);
+  pointer-events: none;
 }
 
 .values-canvas {
@@ -897,7 +906,7 @@
 
 @media (max-width: 820px) {
   .values-track {
-    height: 150svh;
+    height: 240svh;
   }
 
   .values-copy {

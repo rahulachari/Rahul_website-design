@@ -520,7 +520,7 @@ export function HorseFooter() {
               >
                 <DayNightIcon day={day} />
                 <span className="site-footer-city">
-                  {z.city}, {z.country}
+                  {z.country ? `${z.city}, ${z.country}` : z.city}
                 </span>
                 <time className="site-footer-time">{time}</time>
                 <span className="site-footer-time site-footer-offset">{offset}</span>
