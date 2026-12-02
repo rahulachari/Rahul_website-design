@@ -263,7 +263,8 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       cy: number,
       r: number,
       cell: number,
-      basis: ReturnType<typeof makeBasis>
+      basis: ReturnType<typeof makeBasis>,
+      clearCenterBox: { left: number; right: number; top: number; bottom: number } | null
     ) => {
       if (!globeCtx) return;
       const w = cachedW;
@@ -312,6 +313,18 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       const isSolid = (c: number, ro: number) =>
         c >= 0 && ro >= 0 && c < cols && ro < rows && grid[ro * cols + c] === 5;
 
+      // Stepped pixel-grid clearing around horse box (matching pa() / fa() in andreas.vision, no smooth circle!)
+      const horseMaskCap = (bx: number, by: number): number => {
+        if (!clearCenterBox) return 4;
+        const dx = Math.max(clearCenterBox.left - bx, 0, bx - clearCenterBox.right);
+        const dy = Math.max(clearCenterBox.top - by, 0, by - clearCenterBox.bottom);
+        const dCells = Math.hypot(dx, dy) / cell;
+        if (dCells <= 0.4) return 0;
+        if (dCells <= 1.2) return 2;
+        if (dCells <= 2.1) return 3;
+        return 4;
+      };
+
       globeCtx.save();
       globeCtx.beginPath();
       globeCtx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -324,7 +337,7 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
           for (let col = 0; col < cols; col++) {
             const v = grid[row * cols + col];
             if (v <= 0) continue;
-            const edge =
+            const rawEdge =
               v < 5
                 ? v
                 : isSolid(col - 1, row) &&
@@ -333,9 +346,10 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
                   isSolid(col, row + 1)
                 ? 4
                 : 3;
-            if (edge !== tIdx) continue;
             const bx = startX + col * cell;
             const by = startY + row * cell;
+            const edge = Math.min(rawEdge, horseMaskCap(bx, by));
+            if (edge !== tIdx) continue;
             globeCtx.rect(bx - cell / 2, by - cell / 2, cell + 0.5, cell + 0.5);
           }
         }
@@ -402,6 +416,24 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       const gLat = sample.ground[1] + 1.8 * Math.sin(tSec * 0.16 + 1);
       const basis = makeBasis([gLon, gLat]);
 
+      const projPoint = (vec: [number, number, number]) => {
+        const p = projectPoint(vec, basis);
+        return {
+          x: cx + p.x * r,
+          y: cy - p.y * r,
+          shown: p.depth > 0 || p.x * p.x + p.y * p.y > 1,
+        };
+      };
+
+      const horseAir = projPoint(sample.air);
+      const horseScale = Math.max(2.4, cell * 0.25);
+      const horseBox = {
+        left: horseAir.x - 15 * horseScale,
+        right: horseAir.x + 15 * horseScale,
+        top: horseAir.y - 22 * horseScale,
+        bottom: horseAir.y + 2 * horseScale,
+      };
+
       // Only re-rasterize the pixel Earth when geometry or rotation moves enough
       if (
         Math.abs(cy - lastSample.cy) > 1.2 ||
@@ -409,7 +441,7 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
         Math.abs(gLon - lastSample.lon) > 0.35 ||
         Math.abs(gLat - lastSample.lat) > 0.35
       ) {
-        rebuildGlobeCache(cx, cy, r, cell, basis);
+        rebuildGlobeCache(cx, cy, r, cell, basis, horseBox);
         lastSample = { cy, r, lon: gLon, lat: gLat };
       }
 
@@ -420,15 +452,6 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       if (cy - r > h) return;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      const projPoint = (vec: [number, number, number]) => {
-        const p = projectPoint(vec, basis);
-        return {
-          x: cx + p.x * r,
-          y: cy - p.y * r,
-          shown: p.depth > 0 || p.x * p.x + p.y * p.y > 1,
-        };
-      };
 
       const arcPoints: Array<{ x: number; y: number; shown: boolean }> = [];
       const steps = 36;
@@ -499,9 +522,7 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
         ctx.restore();
       });
 
-      // White galloping horse directly on the globe — NO blue circle background!
-      const horseAir = projPoint(sample.air);
-      const horseScale = Math.max(2, cell * 0.22);
+      // White galloping horse directly inside the stepped pixel sea clearing
       ctx.save();
       ctx.translate(horseAir.x, horseAir.y);
       ctx.translate(-12.5 * horseScale, -20.07 * horseScale);

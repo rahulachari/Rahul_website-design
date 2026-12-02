@@ -124,9 +124,9 @@ export function HeroCloud() {
 
           {/* Strictly about-me bio matching andreas.vision hero without project titles */}
           <p ref={bioRef} className="andreas-hero-bio">
-            I&rsquo;m {SITE_INFO.name}, a web designer and product engineer making precise, joyful
-            interfaces and the systems underneath—from first sketch to production so your team
-            ships and your business grows.
+            I&rsquo;m <strong className="hero-name-highlight">{SITE_INFO.name}</strong>, a web
+            designer and product engineer making precise, joyful interfaces and the systems
+            underneath—from first sketch to production so your team ships and your business grows.
           </p>
         </div>
       </div>

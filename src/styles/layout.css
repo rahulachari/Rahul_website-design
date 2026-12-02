@@ -400,13 +400,20 @@
 }
 
 .andreas-hero-bio {
-  max-width: 34em;
+  max-width: 36em;
   margin: 0;
-  font-size: clamp(16px, 1.3vw, 19px);
-  line-height: 1.48;
+  font-size: clamp(17px, 1.45vw, 21px);
+  line-height: 1.5;
   color: var(--palette-b100);
   text-wrap: pretty;
   opacity: var(--bio);
+}
+
+.hero-name-highlight {
+  color: #0044CC;
+  font-weight: 600;
+  font-size: 1.14em;
+  letter-spacing: -0.015em;
 }
 
 @media (max-width: 820px) {
