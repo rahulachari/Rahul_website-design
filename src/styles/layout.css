@@ -61,14 +61,12 @@
   pointer-events: none;
   transition:
     opacity 200ms ease-out,
-    filter 200ms ease-out,
     transform 200ms ease-out;
 }
 
 .andreas-nav-wrap.away {
   opacity: 0;
-  filter: blur(6px);
-  transform: translateY(-12px);
+  transform: translate3d(0, -10px, 0);
 }
 
 .andreas-header {
@@ -841,7 +839,7 @@
 
 .values-track {
   position: relative;
-  height: 440svh;
+  height: 320svh;
 }
 
 .values-sticky {
@@ -851,6 +849,7 @@
   top: 0;
   height: 100svh;
   overflow: hidden;
+  contain: layout paint;
   background: var(--palette-b0);
 }
 
@@ -882,8 +881,7 @@
   column-gap: 24px;
   padding: 0 var(--page-gutter);
   opacity: var(--copy);
-  transform: translateY(calc((1 - var(--copy)) * 20px));
-  transition: opacity 260ms var(--ease-opacity), transform 260ms var(--ease-drift);
+  transform: translate3d(0, calc((1 - var(--copy)) * 20px), 0);
 }
 
 .values-title {
@@ -915,7 +913,7 @@
 
 @media (max-width: 820px) {
   .values-track {
-    height: 340svh;
+    height: 240svh;
   }
 
   .values-copy {
