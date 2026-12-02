@@ -440,7 +440,7 @@
   position: relative;
   z-index: 3;
   margin-top: 0;
-  padding: 48px var(--page-gutter) 120px;
+  padding: 48px var(--page-gutter) 48px;
   background: var(--palette-b0);
 }
 
@@ -747,7 +747,7 @@
   .andreas-work-section {
     margin-top: 0;
     padding-top: 32px;
-    padding-bottom: 72px;
+    padding-bottom: 24px;
   }
 }
 

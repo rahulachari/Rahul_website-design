@@ -178,7 +178,12 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       const rect = track.getBoundingClientRect();
       const stickyRect = sticky.getBoundingClientRect();
       const travel = Math.max(1, rect.height - stickyRect.height);
-      const next = Math.min(1, Math.max(0, (stickyRect.top - rect.top) / travel));
+      // Lead-in: start rising as soon as the track enters the bottom 65% of the viewport (eliminates white gap)
+      const leadPx = stickyRect.height * 0.65;
+      const next = Math.min(
+        1,
+        Math.max(0, (stickyRect.top - rect.top + leadPx) / (travel + leadPx))
+      );
       if (Math.abs(next - targetRaw) > 0.0004) {
         lastScrollTime = performance.now();
         targetRaw = next;
