@@ -49,12 +49,16 @@ export function FaqAndContactSection({ preselectedScope }: FaqAndContactSectionP
     setCloudPrompt('');
   };
 
+  const cleanName = name.trim();
+  const cleanEmail = email.trim();
+  const cleanBrief = brief.trim();
   const inquirySubject = `Project Inquiry — ${scope}`;
-  const inquiryBody = `Name: ${name}\nEmail: ${email}\nScope: ${scope}\n\nGoal:\n${brief}`;
+  const inquiryBody = `Name: ${cleanName}\nEmail: ${cleanEmail}\nScope: ${scope}\n\nGoal:\n${cleanBrief}`;
+  const mailtoBody = inquiryBody.replace(/\r?\n/g, '\r\n');
 
   const mailtoUrl = `mailto:${SITE_INFO.email}?subject=${encodeURIComponent(
     inquirySubject
-  )}&body=${encodeURIComponent(inquiryBody)}`;
+  )}&body=${encodeURIComponent(mailtoBody)}`;
 
   const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
     SITE_INFO.email
@@ -86,10 +90,24 @@ export function FaqAndContactSection({ preselectedScope }: FaqAndContactSectionP
   const handleSubmitBrief = (e: React.FormEvent) => {
     e.preventDefault();
     setSent(true);
-    const popup = window.open(gmailUrl, '_blank', 'noopener,noreferrer');
-    if (!popup) {
+
+    const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+      navigator.userAgent
+    );
+
+    if (isMobileDevice) {
+      // Mobile mail.google.com/?view=cm strips query params; native mailto opens Gmail/Mail app pre-filled
       window.location.href = mailtoUrl;
+      return;
     }
+
+    // Desktop: open Gmail web compose directly without 'noopener' in features so return value accurately detects popup blocks
+    const popup = window.open(gmailUrl, '_blank');
+    if (popup) {
+      popup.opener = null;
+      return;
+    }
+    window.location.href = mailtoUrl;
   };
 
   return (
@@ -257,14 +275,15 @@ export function FaqAndContactSection({ preselectedScope }: FaqAndContactSectionP
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <CheckCircle2 size={15} style={{ color: 'var(--palette-accent)', flexShrink: 0 }} />
-                      <span>Brief ready for {SITE_INFO.email}. If Gmail didn&apos;t open automatically, use an option below:</span>
+                      <span>
+                        Brief prepared for <strong>{SITE_INFO.email}</strong>. If your email compose
+                        window didn&apos;t pre-fill automatically, choose an option below:
+                      </span>
                     </div>
 
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                       <a
-                        href={gmailUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        href={mailtoUrl}
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -278,12 +297,13 @@ export function FaqAndContactSection({ preselectedScope }: FaqAndContactSectionP
                         }}
                       >
                         <Mail size={13} />
-                        <span>Open in Gmail</span>
-                        <ArrowUpRight size={13} />
+                        <span>Open Mail / Gmail App</span>
                       </a>
 
                       <a
-                        href={mailtoUrl}
+                        href={gmailUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -297,7 +317,8 @@ export function FaqAndContactSection({ preselectedScope }: FaqAndContactSectionP
                           fontWeight: 500,
                         }}
                       >
-                        <span>Open Mail App</span>
+                        <span>Gmail Web (Desktop)</span>
+                        <ArrowUpRight size={13} />
                       </a>
 
                       <button
