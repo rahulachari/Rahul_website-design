@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, MoreVertical, X } from 'lucide-react';
-import { CASE_STUDIES, SITE_INFO, type CaseStudy } from '../data/studioData';
+import { PROJECTS, SITE_INFO } from '../data/studioData';
 import { HORSE_PATH_D } from './HorseFooter';
 
 interface FloatingNavProps {
   onOpenAsk: () => void;
-  onSelectStudy: (study: CaseStudy) => void;
 }
 
 const NAV_LINKS = [
@@ -15,7 +14,7 @@ const NAV_LINKS = [
   { label: 'Small talk', href: '#faq' },
 ];
 
-export function FloatingNav({ onOpenAsk, onSelectStudy }: FloatingNavProps) {
+export function FloatingNav({ onOpenAsk }: FloatingNavProps) {
   const [away, setAway] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
 
@@ -87,7 +86,6 @@ export function FloatingNav({ onOpenAsk, onSelectStudy }: FloatingNavProps) {
                 </ul>
               </nav>
 
-              {/* Mobile-only compact 3-dot toggle inside left pill (matching Image 1) */}
               <button
                 type="button"
                 className="andreas-mobile-dots"
@@ -102,33 +100,28 @@ export function FloatingNav({ onOpenAsk, onSelectStudy }: FloatingNavProps) {
             {panelOpen && (
               <div className="andreas-dropdown" role="dialog" aria-label="Quick navigation and work">
                 <div className="andreas-dropdown-rows">
-                  {CASE_STUDIES.map((study) => (
-                    <button
-                      key={study.id}
-                      type="button"
+                  {PROJECTS.filter((p) => Boolean(p.liveUrl)).map((project) => (
+                    <a
+                      key={project.id}
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="andreas-dropdown-row"
-                      onClick={() => {
-                        setPanelOpen(false);
-                        onSelectStudy(study);
-                      }}
+                      onClick={() => setPanelOpen(false)}
                     >
                       <span className="andreas-dropdown-thumb">
-                        {study.image ? (
-                          <img src={study.image} alt="" />
-                        ) : (
-                          <span className="andreas-dropdown-badge">RV</span>
-                        )}
+                        <img src={project.image} alt="" />
                       </span>
                       <span style={{ textAlign: 'left' }}>
                         <strong style={{ display: 'block', fontSize: 14, fontWeight: 500 }}>
-                          {study.name}
+                          {project.name}
                         </strong>
                         <span style={{ fontSize: 12, color: 'var(--palette-b60)' }}>
-                          {study.category}
+                          {project.category}
                         </span>
                       </span>
-                      <span className="andreas-dropdown-note">{study.year}</span>
-                    </button>
+                      <span className="andreas-dropdown-note">Live ↗</span>
+                    </a>
                   ))}
                 </div>
 

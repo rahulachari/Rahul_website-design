@@ -3,25 +3,18 @@ export interface CaseStudyMetric {
   label: string;
 }
 
-export interface CaseStudy {
-  id: 'akshara' | 'rovera' | 'gscms' | 'voiceos';
+export interface ProjectItem {
+  id: 'rovera' | 'akshara' | 'gscms' | 'voiceos';
   index: string;
   name: string;
   year: string;
   category: string;
   tags: string[];
-  clientType: string;
   headline: string;
   summary: string;
-  challenge: string;
-  approach: string;
-  deliverables: string[];
-  stack: string[];
   metrics: CaseStudyMetric[];
-  image?: string;
+  image: string;
   liveUrl?: string;
-  githubUrl?: string;
-  previewMode: 'image' | 'rovera-ui';
 }
 
 export interface ServiceCardItem {
@@ -48,69 +41,44 @@ export const SITE_INFO = {
   portfolioUrl: 'https://rahulachari-portfolio.vercel.app/',
   githubUrl: 'https://github.com/rahulachari',
   linkedinUrl: 'https://linkedin.com/in/rahulyc',
-  location: 'Bengaluru, IN',
+  location: 'India',
   availability: 'Booking Q1/Q2 web & product sprints',
 };
 
-export const CASE_STUDIES: CaseStudy[] = [
+export const PROJECTS: ProjectItem[] = [
+  {
+    id: 'rovera',
+    index: '01',
+    name: 'ROVERA',
+    year: '2026',
+    category: 'STTHIRA Developments · Luxury Plotted Sanctuary',
+    tags: ['Brand Website', 'Real Estate', 'Editorial UI'],
+    headline: 'Where luxury finds its address — premier plotted sanctuary in North Bangalore',
+    summary:
+      'Editorial real estate website for STTHIRA Developments built around institutional permanence, architectural restraint, and high-trust buyer enquiries.',
+    metrics: [
+      { value: 'North Bangalore', label: 'Premier plotted sanctuary' },
+      { value: '2026', label: 'STTHIRA Developments' },
+    ],
+    image: '/images/Rovera.png',
+    liveUrl: 'https://stthira.vercel.app/developments/rovera',
+  },
   {
     id: 'akshara',
-    index: '01',
+    index: '02',
     name: 'Akshara',
     year: '2025–2026',
-    category: 'GIS & Plotted Land Platform',
+    category: 'Architectural Plotted Developments',
     tags: ['Web Platform', 'GIS Mapping', 'Conversion UX'],
-    clientType: 'Real Estate & Plotted Land Developers',
-    headline: 'Turning complex plotted-land GIS boundaries into an instant buyer web experience',
+    headline: 'Architectural plotted developments with interactive parcel discovery',
     summary:
       'GIS-powered plotted land intelligence platform combining interactive parcel boundary mapping, real-time availability, and structured buyer inquiry flows.',
-    challenge:
-      'Land buyers struggled to verify plot orientation, road widths, and live parcel inventory from static PDFs, causing slow sales cycles and high drop-off before site visits.',
-    approach:
-      'Designed a clean editorial property storefront over interactive geospatial layers—giving developers instant parcel status toggles, clear dimension readouts, and one-tap inquiry capture.',
-    deliverables: [
-      'Interactive parcel map UI & spatial state badges',
-      'Responsive buyer storefront across mobile & desktop',
-      'Lead qualification & plot reservation workflow',
-      'Design system & high-speed static asset pipeline',
-    ],
-    stack: ['React', 'TypeScript', 'GIS Layers', 'Geospatial Analytics', 'Vercel'],
     metrics: [
       { value: 'Live', label: 'Parcel status sync' },
       { value: '3×', label: 'Faster buyer shortlisting' },
     ],
     image: '/images/Akshara.jpg',
     liveUrl: 'https://akshara-three.vercel.app/',
-    githubUrl: 'https://github.com/rahulachari/Akshara',
-    previewMode: 'image',
-  },
-  {
-    id: 'rovera',
-    index: '02',
-    name: 'ROVERA',
-    year: '2026',
-    category: 'Fleet Telemetry & Mobility Web System',
-    tags: ['Brand Website', 'Command UI', 'Design System'],
-    clientType: 'Autonomous Mobility & Field Logistics',
-    headline: 'A high-trust web presence and live fleet telemetry system built for clarity under pressure',
-    summary:
-      'Commercial brand website and real-time fleet command interface engineered to communicate operational reliability to enterprise buyers while giving dispatchers zero-clutter telemetry.',
-    challenge:
-      'Deep-tech mobility platforms often fail twice: marketing pages feel overly technical for decision-makers, while operational dashboards bury critical alerts inside dense tables.',
-    approach:
-      'Paired a crisp editorial web narrative with a modular, token-driven telemetry preview—surfacing route health, active fleet ratios, and SLA readiness at a glance.',
-    deliverables: [
-      'Commercial studio-grade landing architecture & narrative',
-      'Interactive fleet status & route-health UI system',
-      'Responsive grid calibrated for command monitors to mobile',
-      'Motion choreography & enterprise demo booking flow',
-    ],
-    stack: ['React', 'TypeScript', 'Canvas Telemetry', 'Design Tokens', 'Motion System'],
-    metrics: [
-      { value: '99.94%', label: 'Telemetry uptime' },
-      { value: '<60s', label: 'Executive product clarity' },
-    ],
-    previewMode: 'rovera-ui',
   },
   {
     id: 'gscms',
@@ -119,29 +87,15 @@ export const CASE_STUDIES: CaseStudy[] = [
     year: '2025',
     category: 'Multi-Warehouse ERP & Supply UI',
     tags: ['Enterprise UI', 'ERP Architecture', 'Real-Time Sync'],
-    clientType: 'Multi-Warehouse Supply Chain Operators',
     headline: 'Enterprise multi-warehouse inventory & logistics clarity without the legacy ERP bloat',
     summary:
       'Unified multi-warehouse inventory, dispatch, and logistics management web application engineered for real-time stock accuracy and effortless daily operator workflows.',
-    challenge:
-      'Warehouse teams were juggling disconnected spreadsheets and rigid legacy screens, leading to stock discrepancies, delayed purchase approvals, and slow onboarding.',
-    approach:
-      'Rebuilt the information hierarchy around task frequency—clean tabular numerals, scannable stock thresholds, role-aware views, and instant search across warehouse locations.',
-    deliverables: [
-      'Full web application UI & design language',
-      'Multi-warehouse stock transfer & audit modules',
-      'High-contrast tabular data patterns & keyboard shortcuts',
-      'Production deployment & responsive tablet/desktop layouts',
-    ],
-    stack: ['React', 'ERP State Engine', 'Real-Time Sync', 'Tabular UI', 'Vercel'],
     metrics: [
       { value: 'Multi-Hub', label: 'Unified stock sync' },
       { value: 'Zero', label: 'Spreadsheet handoff' },
     ],
     image: '/images/GSCMS.jpg',
     liveUrl: 'https://gscms.vercel.app/',
-    githubUrl: 'https://github.com/rahulachari/GSCMS',
-    previewMode: 'image',
   },
   {
     id: 'voiceos',
@@ -150,59 +104,15 @@ export const CASE_STUDIES: CaseStudy[] = [
     year: '2026',
     category: 'Autonomous Voice AI Interface',
     tags: ['AI Product UI', 'Voice Agent', 'Tool Execution'],
-    clientType: 'AI Automation & Conversational Ops',
     headline: 'Low-latency autonomous voice AI orchestration wrapped in a calm, legible web interface',
     summary:
       'Autonomous voice AI agent and web orchestration workspace combining real-time speech turn-taking, live tool execution logs, and human-in-the-loop control.',
-    challenge:
-      'Voice AI tools often feel like black boxes to business teams—making it hard to trust automated calls, inspect tool actions, or intervene cleanly.',
-    approach:
-      'Crafted a transparent conversational workspace showing real-time intent states, latency telemetry, and structured action cards so operators immediately see what MAXI heard and executed.',
-    deliverables: [
-      'Real-time voice state & waveform feedback system',
-      'Structured tool-call audit cards & latency readouts',
-      'Accessible controls & keyboard-first operator UX',
-      'End-to-end agent integration & open-source architecture',
-    ],
-    stack: ['Voice AI', 'Streaming Audio', 'Autonomous Tool Calls', 'TypeScript', 'Web UI'],
     metrics: [
       { value: 'Low-Latency', label: 'Conversational loop' },
       { value: 'Tool-Ready', label: 'Auditable execution' },
     ],
     image: '/images/VoiceOS.jpg',
-    githubUrl: 'https://github.com/rahulachari/MAXI_VOICE-AGENT',
-    previewMode: 'image',
-  },
-];
-
-export const RIGHT_RAIL_HIGHLIGHTS = [
-  {
-    id: 'tile-portfolio',
-    title: 'Full Engineering Archive',
-    kicker: '10+ Shipped Apps',
-    href: SITE_INFO.portfolioUrl,
-    subtitle: 'rahulachari-portfolio.vercel.app',
-  },
-  {
-    id: 'tile-design',
-    title: 'Design System Tokens',
-    kicker: 'Zero Magic Values',
-    href: '#services',
-    subtitle: 'Typography, grids, motion & accessibility',
-  },
-  {
-    id: 'tile-speed',
-    title: '2–3 Week Launch Sprints',
-    kicker: 'Production React',
-    href: '#faq',
-    subtitle: 'From positioning & UI to Vercel deploy',
-  },
-  {
-    id: 'tile-ai',
-    title: 'AI & Interactive Craft',
-    kicker: 'Canvas · WebGL · Voice',
-    href: '#approach',
-    subtitle: 'Built to convert & delight',
+    // No links and no case study per request
   },
 ];
 
@@ -284,9 +194,9 @@ export const PROCESS_AND_FAQ: FaqItem[] = [
       'Every build covers positioning & page structure, custom visual design & typography, responsive engineering across mobile, tablet, and desktop, interactive motion, SEO metadata, performance tuning, and full source-code ownership on your domain.',
   },
   {
-    question: 'How do Akshara, ROVERA, GSCMS, and VOICEOS (MAXI) translate to client work?',
+    question: 'How do ROVERA, Akshara, GSCMS, and VOICEOS (MAXI) translate to client work?',
     answer:
-      'Together they cover the full spectrum of modern web design and engineering: high-trust commercial storytelling, geospatial data UI (Akshara), real-time telemetry systems (ROVERA), clean B2B dashboards (GSCMS), and low-latency AI interfaces (VOICEOS).',
+      'Together they cover the full spectrum of modern web design and engineering: high-trust commercial storytelling (ROVERA), geospatial real-estate UI (Akshara), clean enterprise ERP dashboards (GSCMS), and low-latency AI interfaces (VOICEOS).',
   },
   {
     question: 'What is your typical timeline and engagement model?',

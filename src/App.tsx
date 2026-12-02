@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { CASE_STUDIES, type CaseStudy } from './data/studioData';
 import { useFlowIn } from './hooks/useFlowIn';
 import { FloatingNav } from './components/FloatingNav';
 import { HeroCloud } from './components/HeroCloud';
@@ -8,11 +7,9 @@ import { ApproachBlueSection } from './components/ApproachBlueSection';
 import { ServicesRailSection } from './components/ServicesRailSection';
 import { FaqAndContactSection } from './components/FaqAndContactSection';
 import { HorseFooter } from './components/HorseFooter';
-import { CaseStudyModal } from './components/CaseStudyModal';
 import { AskDrawer } from './components/AskDrawer';
 
 export function App() {
-  const [selectedStudy, setSelectedStudy] = useState<CaseStudy | null>(null);
   const [askOpen, setAskOpen] = useState(false);
   const [preselectedScope, setPreselectedScope] = useState('Business Websites');
 
@@ -26,29 +23,17 @@ export function App() {
 
   return (
     <>
-      <FloatingNav
-        onOpenAsk={() => setAskOpen(true)}
-        onSelectStudy={(study) => setSelectedStudy(study)}
-      />
+      <FloatingNav onOpenAsk={() => setAskOpen(true)} />
 
       <main>
         <HeroCloud />
-        <CaseStudiesSection onSelectStudy={(study) => setSelectedStudy(study)} />
+        <CaseStudiesSection />
         <ApproachBlueSection onStartProject={() => jumpToInquiry('Business Websites')} />
         <ServicesRailSection onSelectService={(title) => jumpToInquiry(title)} />
         <FaqAndContactSection preselectedScope={preselectedScope} />
       </main>
 
       <HorseFooter />
-
-      <CaseStudyModal
-        study={selectedStudy}
-        onClose={() => setSelectedStudy(null)}
-        onBookSimilar={(studyName) => {
-          const match = CASE_STUDIES.find((c) => c.name === studyName);
-          jumpToInquiry(match ? `Similar to ${match.name}` : 'Business Websites');
-        }}
-      />
 
       <AskDrawer
         open={askOpen}
