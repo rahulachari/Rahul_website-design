@@ -102,7 +102,7 @@ export function HeroCloud() {
           clearBoxes={clearBoxes}
           slotRect={slotRect}
           scrollProgress={scrollProgress}
-          peek={window.innerWidth <= 820 ? 52 : 80}
+          peek={0}
           seed={12}
         />
 

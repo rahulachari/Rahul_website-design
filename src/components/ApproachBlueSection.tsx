@@ -23,7 +23,6 @@ const DESIGN_PRINCIPLES = [
   },
 ];
 
-// Spherical math matching andreas.vision's exact globe projection (RA, At, Gn, Un, Ee, ze)
 const DEG = Math.PI / 180;
 
 function lonLatToVec([lon, lat]: [number, number]): [number, number, number] {
@@ -67,10 +66,7 @@ function makeBasis(center: [number, number]) {
 const dot3 = (a: [number, number, number], b: [number, number, number]) =>
   a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-function projectPoint(
-  v: [number, number, number],
-  basis: ReturnType<typeof makeBasis>
-) {
+function projectPoint(v: [number, number, number], basis: ReturnType<typeof makeBasis>) {
   return { x: dot3(v, basis.east), y: dot3(v, basis.north), depth: dot3(v, basis.forward) };
 }
 
@@ -90,7 +86,6 @@ function inverseSphere(
   ]);
 }
 
-// Scroll timeline matching mA / ea in andreas.vision
 const TIMELINE = {
   rise: [0, 0.25] as const,
   legs: [[0.12, 0.78]] as const,
@@ -109,7 +104,6 @@ interface RouteStop {
   at: [number, number];
 }
 
-// Chittoor -> Bangalore crossing on India's sphere (spaced cleanly for legible arc & pills)
 const ROUTE_STOPS: RouteStop[] = [
   { name: 'Chittoor', at: [83.5, 11.5] },
   { name: 'Bangalore', at: [64.0, 21.5] },
@@ -130,13 +124,10 @@ function sampleRoute(stops: RouteStop[], t: number) {
 }
 
 /**
- * Exact 1:1 reproduction of andreas.vision's "Built to move" spherical pixel-globe
- * scroll choreography:
- * 1. White screen: giant pixel-dithered Earth dome rises up from the bottom edge.
- * 2. Background snaps to #009EFF blue while the Earth shrinks into center.
- * 3. Globe rotates in 3D spherical space as you scroll from Chittoor -> Bangalore,
- *    with the galloping white horse riding the arc & pins popping cleanly.
- * 4. "Built to move" + "How I design" reveal cleanly at the bottom.
+ * High-FPS smooth-damped spherical pixel globe:
+ * - Offscreen-cached Earth + cloud raster (only re-sampled when globe geometry shifts > threshold)
+ * - Scroll handler never touches Canvas directly; RAF loop smoothly interpolates scrollRaw
+ * - No artificial blue circle behind the horse—cleanly integrates into the globe just like andreas.vision
  */
 export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -157,17 +148,67 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
     let isVisible = true;
     const startTime = performance.now();
     let prevNow = performance.now();
-    let lastRaw = 0;
+
+    // Smooth scroll damping state
+    let targetRaw = 0;
+    let smoothRaw = 0;
     let lastScrollTime = -Infinity;
     let gait = { phase: 0, stride: 0 };
+
+    // Cached static/slowly-changing globe raster canvas + prebuilt checker patterns
+    const globeCache = document.createElement('canvas');
+    const globeCtx = globeCache.getContext('2d');
+    let cachedW = 0;
+    let cachedH = 0;
+    let cachedDpr = 1;
+    let tones: Array<string | CanvasPattern> = [];
+    let lastSample = { cy: -999, r: -999, lon: -999, lat: -999 };
+    let lastBlueState = '';
+
+    const styles = getComputedStyle(document.documentElement);
+    const blue = styles.getPropertyValue('--palette-blue').trim() || '#009EFF';
+    const blueLight = styles.getPropertyValue('--palette-blue-light').trim() || '#82D4FF';
+    const white = styles.getPropertyValue('--palette-b0').trim() || '#FFFFFF';
+
+    const readScrollTarget = () => {
+      if (prefersReduced) {
+        targetRaw = 1;
+        return;
+      }
+      const rect = track.getBoundingClientRect();
+      const stickyRect = sticky.getBoundingClientRect();
+      const travel = Math.max(1, rect.height - stickyRect.height);
+      const next = Math.min(1, Math.max(0, (stickyRect.top - rect.top) / travel));
+      if (Math.abs(next - targetRaw) > 0.0004) {
+        lastScrollTime = performance.now();
+        targetRaw = next;
+      }
+    };
 
     const resize = () => {
       const w = sticky.clientWidth;
       const h = sticky.clientHeight;
       if (!w || !h) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
+      cachedW = w;
+      cachedH = h;
+      cachedDpr = dpr;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
+      globeCache.width = canvas.width;
+      globeCache.height = canvas.height;
+
+      const stepPx = Math.max(1, Math.round(2.2 * dpr));
+      tones = [
+        blue,
+        createCheckerPattern(ctx, blue, blueLight, stepPx),
+        blueLight,
+        createCheckerPattern(ctx, blueLight, white, stepPx),
+        white,
+      ];
+      lastSample = { cy: -999, r: -999, lon: -999, lat: -999 };
+      readScrollTarget();
+      smoothRaw = targetRaw;
     };
 
     const drawChipPill = (
@@ -182,13 +223,13 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       if (alpha <= 0.02) return;
       ctx.save();
       ctx.globalAlpha = alpha;
-      const fontSize = Math.max(13, cell * 1.15);
+      const fontSize = Math.max(13, cell * 1.05);
       ctx.font = `500 ${fontSize}px "Geist Variable", system-ui, sans-serif`;
-      const flagSize = Math.max(14, cell * 1.3);
-      const pad = cell * 0.55;
-      const pillH = Math.max(flagSize + pad * 1.1, cell * 2);
+      const flagSize = Math.max(14, cell * 1.15);
+      const pad = cell * 0.48;
+      const pillH = Math.max(flagSize + pad * 1.05, cell * 1.85);
       const textW = ctx.measureText(label).width;
-      const pillW = pad + flagSize + pad * 0.7 + textW + pad;
+      const pillW = pad + flagSize + pad * 0.65 + textW + pad;
       const px = Math.max(8, Math.min(dir === 1 ? x : x + cell - pillW, viewW - 8 - pillW));
       const py = y + pillH * 0.5;
 
@@ -197,7 +238,6 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       ctx.roundRect(px, py - pillH / 2, pillW, pillH, pillH / 2);
       ctx.fill();
 
-      // Indian flag circle badge
       const r = flagSize * 0.48;
       const fx = px + pad + r;
       ctx.save();
@@ -214,89 +254,33 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
 
       ctx.fillStyle = '#000000';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, px + pad + flagSize + pad * 0.7, py + 0.5);
+      ctx.fillText(label, px + pad + flagSize + pad * 0.65, py + 0.5);
       ctx.restore();
     };
 
-    const render = (now: number) => {
-      const w = sticky.clientWidth;
-      const h = sticky.clientHeight;
-      if (!w || !h) return;
+    const rebuildGlobeCache = (
+      cx: number,
+      cy: number,
+      r: number,
+      cell: number,
+      basis: ReturnType<typeof makeBasis>
+    ) => {
+      if (!globeCtx) return;
+      const w = cachedW;
+      const h = cachedH;
+      const dpr = cachedDpr;
 
-      const dt = Math.min(0.1, Math.max(0.001, (now - prevNow) / 1000));
-      prevNow = now;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const isMobile = w < 680;
-
-      const rect = track.getBoundingClientRect();
-      const stickyRect = sticky.getBoundingClientRect();
-      const travel = Math.max(1, rect.height - stickyRect.height);
-      const raw = prefersReduced
-        ? 1
-        : Math.min(1, Math.max(0, (stickyRect.top - rect.top) / travel));
-
-      if (Math.abs(raw - lastRaw) > 0.0005) {
-        lastScrollTime = now;
-        lastRaw = raw;
-      }
-      const activeScroll = now - lastScrollTime < 220;
-
-      // Exact ea() scroll milestones
-      const rise = prefersReduced ? 1 : easeOutCubic(segProgress(raw, TIMELINE.rise));
-      const zoom = prefersReduced ? 1 : smoothstep(segProgress(raw, TIMELINE.zoom));
-      const route = prefersReduced ? 1 : smoothstep(segProgress(raw, TIMELINE.legs[0]));
-      const copy = prefersReduced ? 1 : smoothstep(segProgress(raw, TIMELINE.copy));
-
-      // Background flips from white to solid #009EFF blue the moment globe hits rise===1 (just like andreas.vision)
-      sticky.style.setProperty('--blue', rise >= 0.999 ? '1' : '0');
-      sticky.style.setProperty('--copy', String(copy));
-
-      // Horse gallop gait speed increases while actively scrolling
-      const targetStride = prefersReduced ? 0 : activeScroll ? 1 : 0.75;
-      gait.stride += (targetStride - gait.stride) * (1 - Math.exp(-dt / 0.1));
-      const gallopMs = activeScroll ? 450 : 620;
-      if (!prefersReduced) {
-        gait.phase = (gait.phase + (dt * 1000) / gallopMs) % 1;
-      }
-
-      const styles = getComputedStyle(document.documentElement);
-      const blue = styles.getPropertyValue('--palette-blue').trim() || '#009EFF';
-      const blueLight = styles.getPropertyValue('--palette-blue-light').trim() || '#82D4FF';
-      const white = styles.getPropertyValue('--palette-b0').trim() || '#FFFFFF';
-
-      const cell = isMobile ? 10 : 12;
-      const copyEl = sticky.querySelector('.values-copy') as HTMLElement | null;
-      const availH = (copyEl ? copyEl.offsetTop : h * 0.72) - 88;
-      const restR = Math.max(88, Math.min(h * 0.27, w * 0.34, availH / 2));
-      const restCy = 56 + Math.max(restR + 24, availH / 2);
-      const cover = Math.hypot(w / 2, h / 2) * 1.08;
-
-      // Exact tt() globe geometry: rises from bottom edge, then zooms down to restR!
-      const risingCy = lerp(h + cover, h / 2, rise);
-      const cx = lerp(w / 2, w / 2, zoom);
-      const cy = lerp(risingCy, restCy, zoom);
-      const r = lerp(cover, restR, zoom);
-
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
+      globeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      globeCtx.clearRect(0, 0, w, h);
 
       if (cy - r > h) return;
 
       // Ocean disc
-      ctx.fillStyle = blue;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
+      globeCtx.fillStyle = blue;
+      globeCtx.beginPath();
+      globeCtx.arc(cx, cy, r, 0, Math.PI * 2);
+      globeCtx.fill();
 
-      // Spherical ground center follows horse along route + subtle gentle drift
-      const tSec = prefersReduced ? 0 : (now - startTime) / 1000;
-      const sample = sampleRoute(ROUTE_STOPS, route);
-      const basis = makeBasis([
-        sample.ground[0] + 4 * Math.sin(tSec * 0.23),
-        sample.ground[1] + 2 * Math.sin(tSec * 0.17 + 1),
-      ]);
-
-      // Stepped pixel-dithered Earth land & clouds (pa() from andreas.vision)
       const gLeft = Math.max(cx - r, 0);
       const gRight = Math.min(cx + r, w);
       const gTop = Math.max(cy - r, 0);
@@ -306,70 +290,137 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
 
       const cols = Math.floor((gRight - startX) / cell) + 1;
       const rows = Math.floor((gBottom - startY) / cell) + 1;
+      if (cols <= 0 || rows <= 0) return;
 
-      if (cols > 0 && rows > 0) {
-        const grid = new Int8Array(cols * rows);
-        for (let row = 0; row < rows; row++) {
-          for (let col = 0; col < cols; col++) {
-            const px = startX + col * cell;
-            const py = startY + row * cell;
-            const ll = inverseSphere((px - cx) / r, (cy - py) / r, basis);
-            if (!ll) {
-              grid[row * cols + col] = -1;
-            } else if (isLand(ll[0], ll[1])) {
-              grid[row * cols + col] = 5;
-            } else {
-              const cloud = fbm(ll[0] * (1 / 16), ll[1] * (1 / 16) * 2.2, 11);
-              grid[row * cols + col] = cloud > 0.56 ? 2 : cloud > 0.49 ? 1 : 0;
-            }
+      const grid = new Int8Array(cols * rows);
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          const px = startX + col * cell;
+          const py = startY + row * cell;
+          const ll = inverseSphere((px - cx) / r, (cy - py) / r, basis);
+          if (!ll) {
+            grid[row * cols + col] = -1;
+          } else if (isLand(ll[0], ll[1])) {
+            grid[row * cols + col] = 5;
+          } else {
+            const cloud = fbm(ll[0] * (1 / 16), ll[1] * (1 / 16) * 2.2, 11);
+            grid[row * cols + col] = cloud > 0.56 ? 2 : cloud > 0.49 ? 1 : 0;
           }
         }
-
-        const isSolid = (c: number, ro: number) =>
-          c >= 0 && ro >= 0 && c < cols && ro < rows && grid[ro * cols + c] === 5;
-
-        const stepPx = Math.max(1, Math.round(2.2 * dpr));
-        const tones: Array<string | CanvasPattern> = [
-          blue,
-          createCheckerPattern(ctx, blue, blueLight, stepPx),
-          blueLight,
-          createCheckerPattern(ctx, blueLight, white, stepPx),
-          white,
-        ];
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.clip();
-
-        for (let tIdx = 1; tIdx < 5; tIdx++) {
-          ctx.fillStyle = tones[tIdx];
-          ctx.beginPath();
-          for (let row = 0; row < rows; row++) {
-            for (let col = 0; col < cols; col++) {
-              const v = grid[row * cols + col];
-              if (v <= 0) continue;
-              const edge =
-                v < 5
-                  ? v
-                  : isSolid(col - 1, row) &&
-                    isSolid(col + 1, row) &&
-                    isSolid(col, row - 1) &&
-                    isSolid(col, row + 1)
-                  ? 4
-                  : 3;
-              if (edge !== tIdx) continue;
-              const bx = startX + col * cell;
-              const by = startY + row * cell;
-              ctx.rect(bx - cell / 2, by - cell / 2, cell + 0.5, cell + 0.5);
-            }
-          }
-          ctx.fill();
-        }
-        ctx.restore();
       }
 
-      // Project spherical route & pins (Chittoor -> Bangalore)
+      const isSolid = (c: number, ro: number) =>
+        c >= 0 && ro >= 0 && c < cols && ro < rows && grid[ro * cols + c] === 5;
+
+      globeCtx.save();
+      globeCtx.beginPath();
+      globeCtx.arc(cx, cy, r, 0, Math.PI * 2);
+      globeCtx.clip();
+
+      for (let tIdx = 1; tIdx < 5; tIdx++) {
+        globeCtx.fillStyle = tones[tIdx];
+        globeCtx.beginPath();
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            const v = grid[row * cols + col];
+            if (v <= 0) continue;
+            const edge =
+              v < 5
+                ? v
+                : isSolid(col - 1, row) &&
+                  isSolid(col + 1, row) &&
+                  isSolid(col, row - 1) &&
+                  isSolid(col, row + 1)
+                ? 4
+                : 3;
+            if (edge !== tIdx) continue;
+            const bx = startX + col * cell;
+            const by = startY + row * cell;
+            globeCtx.rect(bx - cell / 2, by - cell / 2, cell + 0.5, cell + 0.5);
+          }
+        }
+        globeCtx.fill();
+      }
+      globeCtx.restore();
+    };
+
+    const render = (now: number) => {
+      const w = cachedW;
+      const h = cachedH;
+      if (!w || !h) return;
+
+      const dt = Math.min(0.05, Math.max(0.001, (now - prevNow) / 1000));
+      prevNow = now;
+      const dpr = cachedDpr;
+      const isMobile = w < 680;
+
+      // Exponential smoothing prevents scroll wheel stepping/glitches
+      if (prefersReduced) {
+        smoothRaw = 1;
+      } else {
+        const alpha = 1 - Math.exp(-dt * 16);
+        smoothRaw += (targetRaw - smoothRaw) * alpha;
+        if (Math.abs(targetRaw - smoothRaw) < 0.0002) smoothRaw = targetRaw;
+      }
+
+      const activeScroll = now - lastScrollTime < 240;
+
+      const rise = prefersReduced ? 1 : easeOutCubic(segProgress(smoothRaw, TIMELINE.rise));
+      const zoom = prefersReduced ? 1 : smoothstep(segProgress(smoothRaw, TIMELINE.zoom));
+      const route = prefersReduced ? 1 : smoothstep(segProgress(smoothRaw, TIMELINE.legs[0]));
+      const copy = prefersReduced ? 1 : smoothstep(segProgress(smoothRaw, TIMELINE.copy));
+
+      const blueStr = rise >= 0.995 ? '1' : '0';
+      if (blueStr !== lastBlueState) {
+        lastBlueState = blueStr;
+        sticky.style.setProperty('--blue', blueStr);
+      }
+      sticky.style.setProperty('--copy', copy.toFixed(3));
+
+      const targetStride = prefersReduced ? 0 : activeScroll ? 1 : 0.72;
+      gait.stride += (targetStride - gait.stride) * (1 - Math.exp(-dt / 0.1));
+      const gallopMs = activeScroll ? 440 : 640;
+      if (!prefersReduced) {
+        gait.phase = (gait.phase + (dt * 1000) / gallopMs) % 1;
+      }
+
+      const cell = isMobile ? 12 : 14;
+      const copyEl = sticky.querySelector('.values-copy') as HTMLElement | null;
+      const availH = (copyEl ? copyEl.offsetTop : h * 0.72) - 88;
+      const restR = Math.max(88, Math.min(h * 0.27, w * 0.34, availH / 2));
+      const restCy = 56 + Math.max(restR + 24, availH / 2);
+      const cover = Math.hypot(w / 2, h / 2) * 1.08;
+
+      const risingCy = lerp(h + cover, h / 2, rise);
+      const cx = w / 2;
+      const cy = lerp(risingCy, restCy, zoom);
+      const r = lerp(cover, restR, zoom);
+
+      const tSec = prefersReduced ? 0 : (now - startTime) / 1000;
+      const sample = sampleRoute(ROUTE_STOPS, route);
+      const gLon = sample.ground[0] + 3.5 * Math.sin(tSec * 0.22);
+      const gLat = sample.ground[1] + 1.8 * Math.sin(tSec * 0.16 + 1);
+      const basis = makeBasis([gLon, gLat]);
+
+      // Only re-rasterize the pixel Earth when geometry or rotation moves enough
+      if (
+        Math.abs(cy - lastSample.cy) > 1.2 ||
+        Math.abs(r - lastSample.r) > 1.2 ||
+        Math.abs(gLon - lastSample.lon) > 0.35 ||
+        Math.abs(gLat - lastSample.lat) > 0.35
+      ) {
+        rebuildGlobeCache(cx, cy, r, cell, basis);
+        lastSample = { cy, r, lon: gLon, lat: gLat };
+      }
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(globeCache, 0, 0);
+
+      if (cy - r > h) return;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
       const projPoint = (vec: [number, number, number]) => {
         const p = projectPoint(vec, basis);
         return {
@@ -380,13 +431,12 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       };
 
       const arcPoints: Array<{ x: number; y: number; shown: boolean }> = [];
-      const steps = 40;
+      const steps = 36;
       for (let i = 0; i <= steps; i++) {
         arcPoints.push(projPoint(sampleRoute(ROUTE_STOPS, (i / steps) * route).air));
       }
 
-      // Double-channel stroke (blue sea halo + crisp white line) matching ca() in andreas.vision
-      const lineW = Math.max(2, cell * 0.2);
+      const lineW = Math.max(2, cell * 0.18);
       const strokeArc = (width: number, color: string) => {
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
@@ -409,19 +459,19 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       };
 
       if (route > 0.01) {
-        strokeArc(lineW * 4.2, blue);
+        strokeArc(lineW * 4, blue);
         strokeArc(lineW, white);
       }
 
-      // Route stops: Chittoor & Bangalore pins + chip badges
-      const pinR = cell * 0.5;
-      const stopProj = ROUTE_STOPS.map((_st, idx) =>
-        projPoint(sampleRoute(ROUTE_STOPS, idx).air)
-      );
+      const pinR = cell * 0.45;
+      const stopProj = ROUTE_STOPS.map((_st, idx) => projPoint(sampleRoute(ROUTE_STOPS, idx).air));
 
       ROUTE_STOPS.forEach((stop, idx) => {
         const pt = stopProj[idx];
-        const revealAlpha = idx === 0 ? Math.min(1, rise * 1.5) : Math.min(1, Math.max(0, (route - 0.15) / 0.45));
+        const revealAlpha =
+          idx === 0
+            ? Math.min(1, rise * 1.5)
+            : Math.min(1, Math.max(0, (route - 0.15) / 0.45));
         if (!pt.shown || revealAlpha <= 0) return;
 
         ctx.save();
@@ -449,15 +499,11 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
         ctx.restore();
       });
 
-      // White galloping horse riding the spherical air arc!
+      // White galloping horse directly on the globe — NO blue circle background!
       const horseAir = projPoint(sample.air);
-      const horseScale = Math.max(2, cell * 0.24);
+      const horseScale = Math.max(2, cell * 0.22);
       ctx.save();
       ctx.translate(horseAir.x, horseAir.y);
-      ctx.fillStyle = blue;
-      ctx.beginPath();
-      ctx.arc(0, -10 * horseScale, 15 * horseScale, 0, Math.PI * 2);
-      ctx.fill();
       ctx.translate(-12.5 * horseScale, -20.07 * horseScale);
       ctx.scale(horseScale, horseScale);
       ctx.fillStyle = white;
@@ -470,21 +516,18 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       if (!prefersReduced) rafId = requestAnimationFrame(loop);
     };
 
-    const onScroll = () => render(performance.now());
-
     const ro = new ResizeObserver(resize);
     ro.observe(sticky);
 
     const io = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
-        if (isVisible) render(performance.now());
       },
       { threshold: 0 }
     );
     io.observe(track);
 
-    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    document.addEventListener('scroll', readScrollTarget, { capture: true, passive: true });
     resize();
     render(performance.now());
     if (!prefersReduced) rafId = requestAnimationFrame(loop);
@@ -492,7 +535,7 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
     return () => {
       ro.disconnect();
       io.disconnect();
-      document.removeEventListener('scroll', onScroll, { capture: true });
+      document.removeEventListener('scroll', readScrollTarget, { capture: true });
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, []);

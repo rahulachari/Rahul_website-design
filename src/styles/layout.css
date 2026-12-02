@@ -345,12 +345,12 @@
 
 .andreas-hero-copy {
   position: absolute;
-  inset: 0 0 96px;
+  inset: 0;
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 28px;
-  padding: 64px var(--page-gutter) 0;
+  padding: 64px var(--page-gutter) 24px;
   text-align: center;
   z-index: 2;
 }
@@ -432,8 +432,8 @@
 .andreas-work-section {
   position: relative;
   z-index: 3;
-  margin-top: -80px;
-  padding: 24px var(--page-gutter) 120px;
+  margin-top: 0;
+  padding: 48px var(--page-gutter) 120px;
   background: var(--palette-b0);
 }
 
@@ -738,7 +738,8 @@
 
 @media (max-width: 640px) {
   .andreas-work-section {
-    margin-top: -40px;
+    margin-top: 0;
+    padding-top: 32px;
     padding-bottom: 72px;
   }
 }

@@ -119,11 +119,15 @@ export function PixelSkyCanvas({
     let width = 0;
     let height = 0;
     let dpr = 1;
+    let cell = 22;
+    let palette: Array<string | CanvasPattern> = [];
+    let lastDraw = -Infinity;
+    let inView = true;
     const startTime = performance.now();
 
     const styles = getComputedStyle(document.documentElement);
-    const deep = styles.getPropertyValue('--sky-deep').trim() || '#1D68FF';
-    const mid = styles.getPropertyValue('--sky-mid').trim() || '#89B8FF';
+    const deep = styles.getPropertyValue('--sky-deep').trim() || '#009EFF';
+    const mid = styles.getPropertyValue('--sky-mid').trim() || '#82D4FF';
     const pale = styles.getPropertyValue('--sky-pale').trim() || '#FFFFFF';
 
     const resize = () => {
@@ -133,20 +137,22 @@ export function PixelSkyCanvas({
       dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      render(performance.now());
-    };
-
-    const render = (now: number) => {
-      const elapsedSec = prefersReduced ? 0 : (now - startTime) / 1000;
-      const cell = width < 640 ? 14 : width < 1024 ? 18 : 22;
+      cell = width < 640 ? 14 : width < 1024 ? 18 : 22;
       const patternStep = Math.max(1, Math.round((dpr * cell) / 10));
-      const palette: Array<string | CanvasPattern> = [
+      palette = [
         deep,
         createCheckerPattern(ctx, deep, mid, patternStep),
         mid,
         createCheckerPattern(ctx, mid, pale, patternStep),
         pale,
       ];
+      lastDraw = -Infinity;
+      render(performance.now());
+    };
+
+    const render = (now: number) => {
+      if (!palette.length) return;
+      const elapsedSec = prefersReduced ? 0 : (now - startTime) / 1000;
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -188,14 +194,6 @@ export function PixelSkyCanvas({
           const qy = coarse ? Math.floor(cy / block) * block + block * 0.5 : cy;
 
           let tone = quantizeTone(fbm(qx * freq, qy * freq * 2.1, seed));
-
-          // Bottom ragged horizon dissolution matching $t in andreas.vision
-          const distFromBottom = (skyBottom - cy) / cell;
-          if (distFromBottom < 3.5) {
-            const ridge = fbm((x / cell) * 0.09, 0.5, seed) * 2.2;
-            if (distFromBottom < ridge) tone = 4;
-            else if (distFromBottom < ridge + 1) tone = Math.max(tone, 3);
-          }
 
           // Organic dithered clearing around title & bio boxes
           if (boxes.length > 0) {
@@ -264,7 +262,10 @@ export function PixelSkyCanvas({
     };
 
     const loop = (now: number) => {
-      render(now);
+      if (inView && now - lastDraw >= 1000 / 24) {
+        lastDraw = now;
+        render(now);
+      }
       if (!prefersReduced) {
         rafId = requestAnimationFrame(loop);
       }
@@ -272,6 +273,14 @@ export function PixelSkyCanvas({
 
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry.isIntersecting;
+      },
+      { threshold: 0 }
+    );
+    io.observe(canvas);
     resize();
 
     if (!prefersReduced) {
@@ -280,6 +289,7 @@ export function PixelSkyCanvas({
 
     return () => {
       ro.disconnect();
+      io.disconnect();
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [seed, peek]);
