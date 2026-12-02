@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FOOTER_ZONES, SITE_INFO } from '../data/studioData';
 import { createCheckerPattern, fbm, hash2D } from './PixelSkyCanvas';
+import { ParticleEmblem } from './ParticleEmblem';
 
 /**
  * Exact horse silhouette Path2D from andreas.vision (25x21 coordinate space)
@@ -483,6 +484,11 @@ export function HorseFooter() {
               </a>
             </li>
           </ul>
+
+          <ParticleEmblem
+            src="/images/footer-portrait.jpg"
+            alt="Interactive particle emblem — hover or click to scatter"
+          />
         </div>
 
         <nav className="site-footer-site" aria-label="Footer navigation">
