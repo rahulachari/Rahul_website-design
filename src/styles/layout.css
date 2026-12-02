@@ -19,8 +19,7 @@
   display: inline-block;
   animation:
     word-text var(--word, 500ms) step-end var(--at, 0ms) both,
-    word-drift calc(var(--word, 500ms) * 0.5) var(--ease-drift)
-      calc(var(--at, 0ms) + var(--word, 500ms) * 0.55) both;
+    word-drift calc(var(--word, 500ms) * 0.5) var(--ease-drift) calc(var(--at, 0ms) + var(--word, 500ms) * 0.55) both;
 }
 
 .word-chip-mark {
@@ -382,6 +381,11 @@
   opacity: 0;
 }
 
+.andreas-hero-sticky:not(.swapped) .hero-after .word-chip-text,
+.andreas-hero-sticky:not(.swapped) .hero-after .word-chip-mark {
+  animation: none;
+}
+
 .andreas-hero-sticky.swapped .hero-after .word-chip {
   opacity: 1;
 }
@@ -392,9 +396,10 @@
 
 .hero-slot {
   display: inline-block;
-  width: 1cap;
-  height: 1cap;
-  vertical-align: baseline;
+  width: 0.78em;
+  height: 0.78em;
+  margin-inline: 0.08em 0.04em;
+  vertical-align: -0.02em;
 }
 
 .andreas-hero-bio {
@@ -595,11 +600,9 @@
   height: 86px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.25);
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(255, 255, 255, 0.14) 0 1px,
-    transparent 1px 12px
-  );
+  background: repeating-linear-gradient(0deg,
+      rgba(255, 255, 255, 0.14) 0 1px,
+      transparent 1px 12px);
   color: #ffffff;
   display: grid;
   place-content: center;

@@ -70,20 +70,25 @@ img {
     opacity: 0;
     scale: 1;
   }
+
   1% {
     opacity: 1;
     scale: 1;
   }
+
   15% {
     scale: 1.5;
   }
+
   30% {
     scale: 2;
   }
+
   55% {
     opacity: 0;
     scale: 0;
   }
+
   100% {
     opacity: 0;
   }
@@ -94,13 +99,16 @@ img {
     opacity: 0;
     scale: 0.35;
   }
+
   30% {
     opacity: 1;
     scale: 0.35;
   }
+
   45% {
     scale: 0.65;
   }
+
   55%,
   100% {
     opacity: 1;
@@ -112,6 +120,7 @@ img {
   from {
     translate: calc(var(--dir, 1) * 0.08em) 0;
   }
+
   to {
     translate: 0 0;
   }
@@ -125,6 +134,7 @@ img {
     opacity: 0;
     transform: translate3d(0, 28px, 0);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);

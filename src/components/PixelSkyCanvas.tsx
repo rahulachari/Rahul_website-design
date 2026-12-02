@@ -11,6 +11,7 @@ interface PixelSkyCanvasProps {
   clearBoxes?: BoxRect[];
   slotRect?: { x: number; y: number; size: number } | null;
   scrollProgress?: number; // 0..1
+  scrollProgressRef?: React.RefObject<number>;
   peek?: number;
   seed?: number;
   className?: string;
@@ -95,16 +96,20 @@ export function PixelSkyCanvas({
   clearBoxes = [],
   slotRect = null,
   scrollProgress = 0,
+  scrollProgressRef,
   peek = 80,
   seed = 12,
   className = '',
 }: PixelSkyCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const progressRef = useRef(scrollProgress);
+  const internalProgressRef = useRef(scrollProgress);
+  const progressRef = scrollProgressRef ?? internalProgressRef;
   const clearRef = useRef(clearBoxes);
   const slotRef = useRef(slotRect);
 
-  progressRef.current = scrollProgress;
+  if (!scrollProgressRef) {
+    internalProgressRef.current = scrollProgress;
+  }
   clearRef.current = clearBoxes;
   slotRef.current = slotRect;
 
@@ -122,8 +127,8 @@ export function PixelSkyCanvas({
     let cell = 22;
     let palette: Array<string | CanvasPattern> = [];
     let lastDraw = -Infinity;
+    let lastProg = -1;
     let inView = true;
-    let wasCleared = false;
     const startTime = performance.now();
 
     const styles = getComputedStyle(document.documentElement);
@@ -156,127 +161,122 @@ export function PixelSkyCanvas({
       const elapsedSec = prefersReduced ? 0 : (now - startTime) / 1000;
 
       const prog = Math.max(0, Math.min(1, progressRef.current));
+      lastProg = prog;
       const introT = prefersReduced ? 1 : Math.min(1, elapsedSec / 0.9);
-      const scrollRetract = Math.max(0, 1 - Math.max(0, (prog - 0.05) / 0.52));
+      const scrollRetract = Math.max(0, 1 - Math.max(0, (prog - 0.05) / 0.48));
       const skyVisibility = Math.min(introT, scrollRetract);
-
-      if (skyVisibility <= 0.01) {
-        if (!wasCleared) {
-          ctx.setTransform(1, 0, 0, 1, 0, 0);
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          wasCleared = true;
-        }
-        return;
-      }
-      wasCleared = false;
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      const boxes = clearRef.current;
-      const windShift = elapsedSec * (width / 40);
+      if (skyVisibility > 0.01) {
+        const boxes = clearRef.current;
+        const windShift = elapsedSec * (width / 40);
 
-      // Stepped sky clearing around copy bounding boxes (matching Hn in andreas.vision)
-      const clearRing = 2;
-      const featherSpan = 3;
-      const featherTones = [4, 3, 2, 1];
-      const freq = 2.4 / Math.max(480, width);
-      const skyBottom = height - peek;
+        // Stepped sky clearing around copy bounding boxes (matching Hn in andreas.vision)
+        const clearRing = 2;
+        const featherSpan = 3;
+        const featherTones = [4, 3, 2, 1];
+        const freq = 2.4 / Math.max(480, width);
+        const skyBottom = height - peek;
 
-      for (let y = 0; y < skyBottom; y += cell) {
-        for (let x = 0; x < width; x += cell) {
-          const cw = Math.min(cell, width - x);
-          const ch = Math.min(cell, skyBottom - y);
-          const cx = x + cw * 0.5;
-          const cy = y + ch * 0.5;
+        for (let y = 0; y < skyBottom; y += cell) {
+          for (let x = 0; x < width; x += cell) {
+            const cw = Math.min(cell, width - x);
+            const ch = Math.min(cell, skyBottom - y);
+            const cx = x + cw * 0.5;
+            const cy = y + ch * 0.5;
 
-          // Radial order from screen center so clouds bloom in and retract cleanly
-          const rx = (cx - width * 0.5) / Math.max(1, width * 0.5);
-          const ry = (cy - height * 0.45) / Math.max(1, height * 0.45);
-          const radialOrder =
-            Math.min(1, Math.hypot(rx, ry) / Math.SQRT2) * 0.82 +
-            hash2D(Math.round(cx), Math.round(cy), seed + 3) * 0.18;
+            // Radial order from screen center so clouds bloom in and retract cleanly
+            const rx = (cx - width * 0.5) / Math.max(1, width * 0.5);
+            const ry = (cy - height * 0.45) / Math.max(1, height * 0.45);
+            const radialOrder =
+              Math.min(1, Math.hypot(rx, ry) / Math.SQRT2) * 0.82 +
+              hash2D(Math.round(cx), Math.round(cy), seed + 3) * 0.18;
 
-          if (radialOrder > skyVisibility) continue;
+            if (radialOrder > skyVisibility) continue;
 
-          const sampleX = cx + windShift;
-          const coarse = valueNoise(sampleX * freq * 1.3, cy * freq * 1.3, seed + 7) > 0.6;
-          const block = cell * 3;
-          const qx = coarse ? Math.floor(sampleX / block) * block + block * 0.5 : sampleX;
-          const qy = coarse ? Math.floor(cy / block) * block + block * 0.5 : cy;
+            const sampleX = cx + windShift;
+            const coarse = valueNoise(sampleX * freq * 1.3, cy * freq * 1.3, seed + 7) > 0.6;
+            const block = cell * 3;
+            const qx = coarse ? Math.floor(sampleX / block) * block + block * 0.5 : sampleX;
+            const qy = coarse ? Math.floor(cy / block) * block + block * 0.5 : cy;
 
-          let tone = quantizeTone(fbm(qx * freq, qy * freq * 2.1, seed));
+            let tone = quantizeTone(fbm(qx * freq, qy * freq * 2.1, seed));
 
-          // Organic dithered clearing around title & bio boxes
-          if (boxes.length > 0) {
-            const minD = Math.min(...boxes.map((b) => boxDistance(cx, cy, b))) / cell;
-            if (minD === 0) {
-              tone = 4;
-            } else {
-              const jitter = (hash2D(Math.round(cx / (cell * 4)), Math.round(cy / (cell * 3)), seed + 21) - 0.5) * 2 * featherSpan;
-              const tDist = Math.max(0, minD - clearRing + jitter);
-              const forced = tDist === 0 ? 4 : featherTones[Math.ceil(tDist)] ?? -1;
-              if (forced > tone) tone = forced;
+            // Organic dithered clearing around title & bio boxes
+            if (boxes.length > 0) {
+              const minD = Math.min(...boxes.map((b) => boxDistance(cx, cy, b))) / cell;
+              if (minD === 0) {
+                tone = 4;
+              } else {
+                const jitter =
+                  (hash2D(Math.round(cx / (cell * 4)), Math.round(cy / (cell * 3)), seed + 21) - 0.5) *
+                  2 *
+                  featherSpan;
+                const tDist = Math.max(0, minD - clearRing + jitter);
+                const forced = tDist === 0 ? 4 : featherTones[Math.ceil(tDist)] ?? -1;
+                if (forced > tone) tone = forced;
+              }
             }
-          }
 
-          if (tone < 4) {
-            ctx.fillStyle = palette[tone];
-            ctx.fillRect(
-              Math.round(x * dpr),
-              Math.round(y * dpr),
-              Math.ceil(cw * dpr),
-              Math.ceil(ch * dpr)
-            );
+            if (tone < 4) {
+              ctx.fillStyle = palette[tone];
+              ctx.fillRect(
+                Math.round(x * dpr),
+                Math.round(y * dpr),
+                Math.ceil(cw * dpr),
+                Math.ceil(ch * dpr)
+              );
+            }
           }
         }
       }
 
-      // Animated pixel sky-cube arcing into headline .slot as user scrolls (matching Vn in andreas.vision)
+      // Animated pixel sky-cube arcing into headline .slot so it lands right when headline swaps (prog >= 0.62)
       const slot = slotRef.current;
-      if (slot && slot.size > 0) {
-        const across = 10;
+      if (slot && slot.size > 0 && prog > 0.06) {
         const homeSize = Math.min(width, height) * 0.16;
         const homeX = width * 0.5 - homeSize * 0.5;
         const homeY = height * 0.5 - homeSize * 0.5;
-        const arcG = easeInOutCubic(Math.max(0, Math.min(1, (prog - 0.58) / 0.25)));
+        const arcG = easeInOutCubic(Math.max(0, Math.min(1, (prog - 0.30) / 0.32)));
         const arcLift = Math.sin(Math.PI * arcG) * height * 0.08;
 
         const curX = homeX + (slot.x - homeX) * arcG;
         const curY = homeY + (slot.y - homeY) * arcG - arcLift;
         const curSize = homeSize + (slot.size - homeSize) * arcG;
+        const across = curSize < 42 ? 8 : 10;
 
-        // Only draw cube once scroll begins retracting sky or settled in slot
-        if (prog > 0.06) {
-          const cubeAlpha = Math.min(1, (prog - 0.06) / 0.16);
-          ctx.save();
-          ctx.globalAlpha = cubeAlpha;
-          const cStep = curSize / across;
-          for (let row = 0; row < across; row++) {
-            for (let col = 0; col < across; col++) {
-              const nx = (col + 0.5) / across - 0.5;
-              const ny = (row + 0.5) / across - 0.5;
-              if (Math.hypot(nx, ny) > 0.62) continue;
-              const val = fbm((col + elapsedSec * 1.4) * 0.22, row * 0.22, seed + 4);
-              const tIdx = Math.min(3, quantizeTone(val));
-              ctx.fillStyle = palette[tIdx];
-              ctx.fillRect(
-                Math.round((curX + col * cStep) * dpr),
-                Math.round((curY + row * cStep) * dpr),
-                Math.ceil(cStep * dpr),
-                Math.ceil(cStep * dpr)
-              );
-            }
+        const cubeAlpha = Math.min(1, (prog - 0.06) / 0.14);
+        ctx.save();
+        ctx.globalAlpha = cubeAlpha;
+        const cStep = curSize / across;
+        for (let row = 0; row < across; row++) {
+          for (let col = 0; col < across; col++) {
+            const nx = (col + 0.5) / across - 0.5;
+            const ny = (row + 0.5) / across - 0.5;
+            if (Math.hypot(nx, ny) > 0.62) continue;
+            const val = fbm((col + elapsedSec * 1.4) * 0.22, row * 0.22, seed + 4);
+            const tIdx = Math.min(3, quantizeTone(val));
+            ctx.fillStyle = palette[tIdx];
+            ctx.fillRect(
+              Math.round((curX + col * cStep) * dpr),
+              Math.round((curY + row * cStep) * dpr),
+              Math.ceil(cStep * dpr),
+              Math.ceil(cStep * dpr)
+            );
           }
-          ctx.restore();
         }
+        ctx.restore();
       }
     };
 
     const loop = (now: number) => {
       rafId = 0;
       if (!inView || prefersReduced) return;
-      if (now - lastDraw >= 1000 / 24) {
+      const curProg = Math.max(0, Math.min(1, progressRef.current));
+      const scrollMoved = Math.abs(curProg - lastProg) > 0.0005;
+      if (scrollMoved || now - lastDraw >= 1000 / 24) {
         lastDraw = now;
         render(now);
       }
@@ -310,9 +310,19 @@ export function PixelSkyCanvas({
 
     startLoop();
 
+    const onReducedScroll = () => {
+      if (inView) render(performance.now());
+    };
+    if (prefersReduced) {
+      window.addEventListener('scroll', onReducedScroll, { passive: true });
+    }
+
     return () => {
       ro.disconnect();
       io.disconnect();
+      if (prefersReduced) {
+        window.removeEventListener('scroll', onReducedScroll);
+      }
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [seed, peek]);

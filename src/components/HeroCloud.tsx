@@ -20,8 +20,10 @@ export function HeroCloud() {
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const bioRef = useRef<HTMLParagraphElement | null>(null);
   const slotRef = useRef<HTMLSpanElement | null>(null);
+  const progressRef = useRef(0);
+  const swappedRef = useRef(false);
 
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const [swapped, setSwapped] = useState(false);
   const [clearBoxes, setClearBoxes] = useState<BoxRect[]>([]);
   const [slotRect, setSlotRect] = useState<{ x: number; y: number; size: number } | null>(null);
 
@@ -51,17 +53,33 @@ export function HeroCloud() {
 
       if (slot) {
         const sl = toLocal(slot.getBoundingClientRect());
-        setSlotRect({ x: sl.x, y: sl.y, size: Math.max(sl.h, 24) });
+        const size = Math.max(sl.w, sl.h, 24);
+        setSlotRect({
+          x: sl.x + (sl.w - size) * 0.5,
+          y: sl.y + (sl.h - size) * 0.5,
+          size,
+        });
       }
     };
 
     const handleScroll = () => {
       const track = trackRef.current;
+      const sticky = stickyRef.current;
       if (!track) return;
       const rect = track.getBoundingClientRect();
       const scrollable = Math.max(1, rect.height - window.innerHeight);
       const p = Math.max(0, Math.min(1, -rect.top / scrollable));
-      setScrollProgress(p);
+      progressRef.current = p;
+
+      if (sticky) {
+        sticky.style.setProperty('--out', Math.min(1, p / 0.3).toFixed(4));
+      }
+
+      const nextSwapped = p >= 0.62;
+      if (nextSwapped !== swappedRef.current) {
+        swappedRef.current = nextSwapped;
+        setSwapped(nextSwapped);
+      }
     };
 
     measure();
@@ -82,8 +100,6 @@ export function HeroCloud() {
     };
   }, []);
 
-  const outVal = Math.min(1, scrollProgress / 0.3);
-  const swapped = scrollProgress >= 0.62;
   const bioOpacity = 1;
 
   return (
@@ -93,7 +109,6 @@ export function HeroCloud() {
         className={`andreas-hero-sticky ${swapped ? 'swapped' : ''}`}
         style={
           {
-            '--out': String(outVal),
             '--bio': String(bioOpacity),
           } as React.CSSProperties
         }
@@ -101,7 +116,7 @@ export function HeroCloud() {
         <PixelSkyCanvas
           clearBoxes={clearBoxes}
           slotRect={slotRect}
-          scrollProgress={scrollProgress}
+          scrollProgressRef={progressRef}
           peek={0}
           seed={12}
         />
