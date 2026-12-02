@@ -87,10 +87,11 @@ function inverseSphere(
 }
 
 const TIMELINE = {
-  rise: [0, 0.25] as const,
-  legs: [[0.12, 0.78]] as const,
-  zoom: [0.28, 0.58] as const,
-  copy: [0.68, 0.85] as const,
+  rise: [0, 0.24] as const,
+  blueFill: [0.22, 0.34] as const,
+  legs: [[0.2, 0.8]] as const,
+  zoom: [0.26, 0.56] as const,
+  copy: [0.64, 0.84] as const,
 };
 
 const segProgress = (v: number, [a, b]: readonly [number, number]) =>
@@ -104,9 +105,11 @@ interface RouteStop {
   at: [number, number];
 }
 
+// Start slightly south over Indian Ocean so rising dome shows blue sea + white India coastline,
+// then cross cleanly from Chittoor -> Bangalore
 const ROUTE_STOPS: RouteStop[] = [
-  { name: 'Chittoor', at: [83.5, 11.5] },
-  { name: 'Bangalore', at: [64.0, 21.5] },
+  { name: 'Chittoor', at: [79.5, 4.5] },
+  { name: 'Bangalore', at: [62.0, 20.5] },
 ];
 
 function sampleRoute(stops: RouteStop[], t: number) {
@@ -178,8 +181,8 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       const rect = track.getBoundingClientRect();
       const stickyRect = sticky.getBoundingClientRect();
       const travel = Math.max(1, rect.height - stickyRect.height);
-      // Lead-in: start rising as soon as the track enters the bottom 65% of the viewport (eliminates white gap)
-      const leadPx = stickyRect.height * 0.65;
+      // Small lead-in (28% of vh) so the curved dome peeks cleanly without clipping at the top edge
+      const leadPx = stickyRect.height * 0.28;
       const next = Math.min(
         1,
         Math.max(0, (stickyRect.top - rect.top + leadPx) / (travel + leadPx))
@@ -385,11 +388,12 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       const activeScroll = now - lastScrollTime < 240;
 
       const rise = prefersReduced ? 1 : easeOutCubic(segProgress(smoothRaw, TIMELINE.rise));
+      const blueFill = prefersReduced ? 1 : smoothstep(segProgress(smoothRaw, TIMELINE.blueFill));
       const zoom = prefersReduced ? 1 : smoothstep(segProgress(smoothRaw, TIMELINE.zoom));
       const route = prefersReduced ? 1 : smoothstep(segProgress(smoothRaw, TIMELINE.legs[0]));
       const copy = prefersReduced ? 1 : smoothstep(segProgress(smoothRaw, TIMELINE.copy));
 
-      const blueStr = rise >= 0.995 ? '1' : '0';
+      const blueStr = blueFill.toFixed(3);
       if (blueStr !== lastBlueState) {
         lastBlueState = blueStr;
         sticky.style.setProperty('--blue', blueStr);
@@ -403,17 +407,18 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
         gait.phase = (gait.phase + (dt * 1000) / gallopMs) % 1;
       }
 
-      const cell = isMobile ? 12 : 14;
+      const cell = isMobile ? 11 : 14;
       const copyEl = sticky.querySelector('.values-copy') as HTMLElement | null;
       const availH = (copyEl ? copyEl.offsetTop : h * 0.72) - 88;
       const restR = Math.max(88, Math.min(h * 0.27, w * 0.34, availH / 2));
       const restCy = 56 + Math.max(restR + 24, availH / 2);
-      const cover = Math.hypot(w / 2, h / 2) * 1.08;
 
-      const risingCy = lerp(h + cover, h / 2, rise);
+      // Dome radius stays clearly round and unclipped at the top edge on both desktop & 9:16 mobile!
+      const domeR = isMobile ? Math.min(w * 0.85, h * 0.42) : Math.min(w * 0.48, h * 0.62);
+      const risingCy = lerp(h + domeR * 0.9, h * 0.62, rise);
       const cx = w / 2;
       const cy = lerp(risingCy, restCy, zoom);
-      const r = lerp(cover, restR, zoom);
+      const r = lerp(domeR, restR, zoom);
 
       const tSec = prefersReduced ? 0 : (now - startTime) / 1000;
       const sample = sampleRoute(ROUTE_STOPS, route);
@@ -498,7 +503,7 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
         const pt = stopProj[idx];
         const revealAlpha =
           idx === 0
-            ? Math.min(1, rise * 1.5)
+            ? Math.min(1, Math.max(0, (blueFill - 0.1) * 1.5))
             : Math.min(1, Math.max(0, (route - 0.15) / 0.45));
         if (!pt.shown || revealAlpha <= 0) return;
 
@@ -527,14 +532,18 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
         ctx.restore();
       });
 
-      // White galloping horse directly inside the stepped pixel sea clearing
-      ctx.save();
-      ctx.translate(horseAir.x, horseAir.y);
-      ctx.translate(-12.5 * horseScale, -20.07 * horseScale);
-      ctx.scale(horseScale, horseScale);
-      ctx.fillStyle = white;
-      drawArticulatedHorse(ctx, gallopPose(gait.phase, gait.stride), HORSE_PATH_D);
-      ctx.restore();
+      // White galloping horse directly inside the stepped pixel sea clearing (fades in once dome settles)
+      const horseAlpha = Math.min(1, Math.max(0, (rise - 0.45) / 0.4));
+      if (horseAlpha > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = horseAlpha;
+        ctx.translate(horseAir.x, horseAir.y);
+        ctx.translate(-12.5 * horseScale, -20.07 * horseScale);
+        ctx.scale(horseScale, horseScale);
+        ctx.fillStyle = white;
+        drawArticulatedHorse(ctx, gallopPose(gait.phase, gait.stride), HORSE_PATH_D);
+        ctx.restore();
+      }
     };
 
     const loop = (now: number) => {
