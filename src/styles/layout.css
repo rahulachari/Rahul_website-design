@@ -832,7 +832,7 @@
 
 .values-track {
   position: relative;
-  height: 320svh;
+  height: 440svh;
 }
 
 .values-sticky {
@@ -906,7 +906,7 @@
 
 @media (max-width: 820px) {
   .values-track {
-    height: 240svh;
+    height: 340svh;
   }
 
   .values-copy {
