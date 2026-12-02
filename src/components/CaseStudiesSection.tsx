@@ -1,5 +1,50 @@
+import { useEffect, useRef } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { PROJECTS, SITE_INFO, type ProjectItem } from '../data/studioData';
+
+function ProjectVideo({ src, poster, label }: { src: string; poster: string; label: string }) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      el.pause();
+      return;
+    }
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          el.play().catch(() => {});
+        } else {
+          el.pause();
+        }
+      },
+      { threshold: 0.15 }
+    );
+
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <video
+      ref={videoRef}
+      src={src}
+      poster={poster}
+      aria-label={label}
+      className="lift-media lift-video"
+      autoPlay
+      loop
+      muted
+      playsInline
+      preload="metadata"
+    />
+  );
+}
 
 function ProjectVisualCard({ project }: { project: ProjectItem }) {
   const hasLiveLink = Boolean(project.liveUrl);
@@ -8,12 +53,20 @@ function ProjectVisualCard({ project }: { project: ProjectItem }) {
     <>
       <div className="lift-card study-media-card">
         <div className="lift-media-clip">
-          <img
-            src={project.image}
-            alt={`${project.name} preview`}
-            className="lift-media"
-            loading="lazy"
-          />
+          {project.video ? (
+            <ProjectVideo
+              src={project.video}
+              poster={project.image}
+              label={`${project.name} screen recording preview`}
+            />
+          ) : (
+            <img
+              src={project.image}
+              alt={`${project.name} preview`}
+              className="lift-media"
+              loading="lazy"
+            />
+          )}
         </div>
 
         {hasLiveLink && (

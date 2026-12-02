@@ -14,6 +14,7 @@ export interface ProjectItem {
   summary: string;
   metrics: CaseStudyMetric[];
   image: string;
+  video?: string;
   liveUrl?: string;
 }
 
@@ -61,6 +62,7 @@ export const PROJECTS: ProjectItem[] = [
       { value: '2026', label: 'STTHIRA Developments' },
     ],
     image: '/images/Rovera.png',
+    video: '/videos/rovera.mp4',
     liveUrl: 'https://stthira.vercel.app/developments/rovera',
   },
   {
@@ -78,6 +80,7 @@ export const PROJECTS: ProjectItem[] = [
       { value: '3×', label: 'Faster buyer shortlisting' },
     ],
     image: '/images/Akshara.jpg',
+    video: '/videos/akshara.mp4',
     liveUrl: 'https://akshara-three.vercel.app/',
   },
   {

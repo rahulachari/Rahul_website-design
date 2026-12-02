@@ -180,6 +180,7 @@ img {
 }
 
 .lift-media-clip {
+  position: relative;
   overflow: hidden;
   border-radius: inherit;
   width: 100%;
@@ -187,10 +188,18 @@ img {
 }
 
 .lift-media {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   transition: scale 600ms var(--ease-scale);
+}
+
+.lift-video {
+  background: var(--palette-b10);
 }
 
 .view-badge {
