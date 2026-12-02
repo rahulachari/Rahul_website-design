@@ -72,21 +72,21 @@ export function ParticleEmblem({ src, alt, className = '' }: ParticleEmblemProps
       offCtx.drawImage(img, dx, dy, dw, dh);
 
       const data = offCtx.getImageData(0, 0, width, height).data;
-      const step = width < 185 ? 4 : 5;
+      const step = width < 185 ? 3.5 : 4;
       const next: Particle[] = [];
 
       for (let py = Math.floor(step / 2); py < height; py += step) {
         for (let px = Math.floor(step / 2); px < width; px += step) {
-          const i = (py * width + px) * 4;
+          const i = (Math.floor(py) * width + Math.floor(px)) * 4;
           const r = data[i];
           const g = data[i + 1];
           const b = data[i + 2];
           const luma = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 
-          // Keep the chrome emblem pixels (skip pure black backdrop so it floats cleanly on white)
-          if (luma < 0.08) continue;
+          // Keep even subtle spiral rays while skipping pure black background
+          if (luma < 0.055) continue;
 
-          const baseRadius = Math.max(0.95, Math.sqrt(luma) * step * 0.46);
+          const baseRadius = Math.max(1.3, Math.pow(luma, 0.68) * step * 0.56);
           const seed = Math.sin(px * 12.9898 + py * 78.233) * 43758.5453;
 
           next.push({
@@ -176,12 +176,12 @@ export function ParticleEmblem({ src, alt, className = '' }: ParticleEmblemProps
 
         const disp = Math.hypot(p.x - p.hx, p.y - p.hy);
 
-        // Map dark metallic core -> deep ink/cobalt, bright specular highlights -> sky blue (#009EFF)
-        const warmth = Math.min(1, disp / 26);
-        const cr = Math.round((1 - p.luma) * 18 + warmth * 0);
-        const cg = Math.round((1 - p.luma) * 38 + p.luma * 120 + warmth * 60);
-        const cb = Math.round((1 - p.luma) * 90 + p.luma * 165 + warmth * 90);
-        const alpha = Math.min(1, 0.35 + p.luma * 0.65);
+        // High-contrast deep navy/cobalt to bright sky blue chrome ramp so every ray reads sharply on white
+        const warmth = Math.min(1, disp / 24);
+        const cr = Math.round(6 * (1 - warmth) + 0 * warmth);
+        const cg = Math.round(32 + p.luma * 98 + warmth * 68);
+        const cb = Math.round(92 + p.luma * 135 + warmth * 28);
+        const alpha = Math.min(1, 0.68 + p.luma * 0.32);
 
         ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${alpha.toFixed(2)})`;
         ctx.beginPath();

@@ -484,11 +484,6 @@ export function HorseFooter() {
               </a>
             </li>
           </ul>
-
-          <ParticleEmblem
-            src="/images/footer-portrait.jpg"
-            alt="Interactive particle emblem — hover or click to scatter"
-          />
         </div>
 
         <nav className="site-footer-site" aria-label="Footer navigation">
@@ -535,6 +530,11 @@ export function HorseFooter() {
           })}
         </ul>
       </div>
+
+      <ParticleEmblem
+        src="/images/footer-portrait.jpg"
+        alt="Interactive particle emblem — hover or click to scatter"
+      />
 
       <canvas ref={canvasRef} className="site-footer-horse" aria-hidden="true" />
     </footer>

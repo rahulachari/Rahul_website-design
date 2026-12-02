@@ -1383,9 +1383,12 @@
 }
 
 .footer-particle-emblem {
-  position: relative;
-  width: 210px;
-  height: 210px;
+  position: absolute;
+  left: var(--page-gutter);
+  top: 196px;
+  z-index: 2;
+  width: 240px;
+  height: 240px;
   cursor: crosshair;
   touch-action: pan-y;
   user-select: none;
@@ -1397,10 +1400,22 @@
   height: 100%;
 }
 
+@media (max-width: 1024px) {
+  .footer-particle-emblem {
+    top: 210px;
+    width: 190px;
+    height: 190px;
+  }
+}
+
 @media (max-width: 820px) {
   .footer-particle-emblem {
-    width: 156px;
-    height: 156px;
+    position: relative;
+    left: auto;
+    top: auto;
+    margin: 0 0 12px var(--page-gutter);
+    width: 150px;
+    height: 150px;
   }
 }
 
