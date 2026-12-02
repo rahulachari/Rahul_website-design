@@ -254,8 +254,8 @@ export function HorseFooter() {
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const styles = getComputedStyle(document.documentElement);
-    const blue = styles.getPropertyValue('--palette-blue').trim() || '#14AEFF';
-    const blueLight = styles.getPropertyValue('--palette-blue-light').trim() || '#8ED8FF';
+    const blue = styles.getPropertyValue('--palette-blue').trim() || '#009EFF';
+    const blueLight = styles.getPropertyValue('--palette-blue-light').trim() || '#82D4FF';
     const white = styles.getPropertyValue('--palette-b0').trim() || '#FFFFFF';
 
     const t = 0.8;

@@ -102,7 +102,7 @@ export function HeroCloud() {
           clearBoxes={clearBoxes}
           slotRect={slotRect}
           scrollProgress={scrollProgress}
-          peek={80}
+          peek={window.innerWidth <= 820 ? 52 : 80}
           seed={12}
         />
 
@@ -122,10 +122,11 @@ export function HeroCloud() {
             </span>
           </h1>
 
+          {/* Strictly about-me bio matching andreas.vision hero without project titles */}
           <p ref={bioRef} className="andreas-hero-bio">
-            I&rsquo;m {SITE_INFO.name}, designing precise, joyful business websites and the systems
-            underneath—from first sketch to production across Akshara, ROVERA, GSCMS, and VOICEOS
-            (MAXI) so your team ships and your business grows.
+            I&rsquo;m {SITE_INFO.name}, a web designer and product engineer making precise, joyful
+            interfaces and the systems underneath—from first sketch to production so your team
+            ships and your business grows.
           </p>
         </div>
       </div>

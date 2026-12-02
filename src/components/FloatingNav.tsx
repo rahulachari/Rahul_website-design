@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, MoreVertical, X } from 'lucide-react';
 import { CASE_STUDIES, SITE_INFO, type CaseStudy } from '../data/studioData';
 import { HORSE_PATH_D } from './HorseFooter';
 
@@ -69,7 +69,7 @@ export function FloatingNav({ onOpenAsk, onSelectStudy }: FloatingNavProps) {
                 type="button"
                 className="andreas-horse-btn"
                 aria-expanded={panelOpen}
-                aria-label="Rahul Achari — Open quick work menu"
+                aria-label="Rahul Achari — Open menu"
                 onClick={() => setPanelOpen((v) => !v)}
               >
                 <svg viewBox="0 0 25 21" width="22" height="19" aria-hidden="true">
@@ -86,6 +86,17 @@ export function FloatingNav({ onOpenAsk, onSelectStudy }: FloatingNavProps) {
                   ))}
                 </ul>
               </nav>
+
+              {/* Mobile-only compact 3-dot toggle inside left pill (matching Image 1) */}
+              <button
+                type="button"
+                className="andreas-mobile-dots"
+                aria-expanded={panelOpen}
+                aria-label={panelOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                onClick={() => setPanelOpen((v) => !v)}
+              >
+                {panelOpen ? <X size={15} /> : <MoreVertical size={15} />}
+              </button>
             </div>
 
             {panelOpen && (
@@ -162,7 +173,7 @@ export function FloatingNav({ onOpenAsk, onSelectStudy }: FloatingNavProps) {
         </header>
       </div>
 
-      {/* Right-Edge Vertical White Tab (exact W. Honors style from screenshots) */}
+      {/* Right-Edge White Tab */}
       <a
         href={SITE_INFO.portfolioUrl}
         target="_blank"

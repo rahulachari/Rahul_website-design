@@ -306,7 +306,7 @@ export const PROCESS_AND_FAQ: FaqItem[] = [
 ];
 
 export const FOOTER_ZONES = [
-  { city: 'Bengaluru', country: 'IN', tz: 'Asia/Kolkata', here: true },
-  { city: 'London', country: 'UK', tz: 'Europe/London' },
+  { city: 'Chittoor', country: 'IN', tz: 'Asia/Kolkata' },
+  { city: 'Bangalore', country: 'IN', tz: 'Asia/Kolkata', here: true },
   { city: 'San Francisco', country: 'US', tz: 'America/Los_Angeles' },
 ];
