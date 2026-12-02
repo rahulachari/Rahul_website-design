@@ -123,6 +123,7 @@ export function PixelSkyCanvas({
     let palette: Array<string | CanvasPattern> = [];
     let lastDraw = -Infinity;
     let inView = true;
+    let wasCleared = false;
     const startTime = performance.now();
 
     const styles = getComputedStyle(document.documentElement);
@@ -134,7 +135,7 @@ export function PixelSkyCanvas({
       const rect = canvas.getBoundingClientRect();
       width = Math.max(1, Math.floor(rect.width));
       height = Math.max(1, Math.floor(rect.height));
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(1.5, window.devicePixelRatio || 1);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       cell = width < 640 ? 14 : width < 1024 ? 18 : 22;
@@ -154,15 +155,26 @@ export function PixelSkyCanvas({
       if (!palette.length) return;
       const elapsedSec = prefersReduced ? 0 : (now - startTime) / 1000;
 
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
       const prog = Math.max(0, Math.min(1, progressRef.current));
-      const boxes = clearRef.current;
-      const windShift = elapsedSec * (width / 40);
       const introT = prefersReduced ? 1 : Math.min(1, elapsedSec / 0.9);
       const scrollRetract = Math.max(0, 1 - Math.max(0, (prog - 0.05) / 0.52));
       const skyVisibility = Math.min(introT, scrollRetract);
+
+      if (skyVisibility <= 0.01) {
+        if (!wasCleared) {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          wasCleared = true;
+        }
+        return;
+      }
+      wasCleared = false;
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const boxes = clearRef.current;
+      const windShift = elapsedSec * (width / 40);
 
       // Stepped sky clearing around copy bounding boxes (matching Hn in andreas.vision)
       const clearRing = 2;
@@ -262,11 +274,17 @@ export function PixelSkyCanvas({
     };
 
     const loop = (now: number) => {
-      if (inView && now - lastDraw >= 1000 / 24) {
+      rafId = 0;
+      if (!inView || prefersReduced) return;
+      if (now - lastDraw >= 1000 / 24) {
         lastDraw = now;
         render(now);
       }
-      if (!prefersReduced) {
+      rafId = requestAnimationFrame(loop);
+    };
+
+    const startLoop = () => {
+      if (inView && !prefersReduced && !rafId) {
         rafId = requestAnimationFrame(loop);
       }
     };
@@ -277,15 +295,20 @@ export function PixelSkyCanvas({
     const io = new IntersectionObserver(
       ([entry]) => {
         inView = entry.isIntersecting;
+        if (inView) {
+          render(performance.now());
+          startLoop();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
       },
       { threshold: 0 }
     );
     io.observe(canvas);
     resize();
 
-    if (!prefersReduced) {
-      rafId = requestAnimationFrame(loop);
-    }
+    startLoop();
 
     return () => {
       ro.disconnect();

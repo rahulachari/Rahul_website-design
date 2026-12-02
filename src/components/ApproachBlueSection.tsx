@@ -167,6 +167,7 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
     let tones: Array<string | CanvasPattern> = [];
     let lastSample = { cy: -999, r: -999, lon: -999, lat: -999 };
     let lastBlueState = '';
+    let lastCopyState = '';
 
     const styles = getComputedStyle(document.documentElement);
     const blue = styles.getPropertyValue('--palette-blue').trim() || '#009EFF';
@@ -197,7 +198,7 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       const w = sticky.clientWidth;
       const h = sticky.clientHeight;
       if (!w || !h) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       cachedW = w;
       cachedH = h;
       cachedDpr = dpr;
@@ -398,7 +399,11 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
         lastBlueState = blueStr;
         sticky.style.setProperty('--blue', blueStr);
       }
-      sticky.style.setProperty('--copy', copy.toFixed(3));
+      const copyStr = copy.toFixed(3);
+      if (copyStr !== lastCopyState) {
+        lastCopyState = copyStr;
+        sticky.style.setProperty('--copy', copyStr);
+      }
 
       const targetStride = prefersReduced ? 0 : activeScroll ? 1 : 0.72;
       gait.stride += (targetStride - gait.stride) * (1 - Math.exp(-dt / 0.1));
@@ -446,10 +451,10 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
 
       // Only re-rasterize the pixel Earth when geometry or rotation moves enough
       if (
-        Math.abs(cy - lastSample.cy) > 1.2 ||
-        Math.abs(r - lastSample.r) > 1.2 ||
-        Math.abs(gLon - lastSample.lon) > 0.35 ||
-        Math.abs(gLat - lastSample.lat) > 0.35
+        Math.abs(cy - lastSample.cy) > 2.5 ||
+        Math.abs(r - lastSample.r) > 2.5 ||
+        Math.abs(gLon - lastSample.lon) > 0.75 ||
+        Math.abs(gLat - lastSample.lat) > 0.75
       ) {
         rebuildGlobeCache(cx, cy, r, cell, basis, horseBox);
         lastSample = { cy, r, lon: gLon, lat: gLat };
@@ -547,8 +552,17 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
     };
 
     const loop = (now: number) => {
-      if (isVisible) render(now);
+      rafId = 0;
+      if (!isVisible) return;
+      render(now);
       if (!prefersReduced) rafId = requestAnimationFrame(loop);
+    };
+
+    const startLoop = () => {
+      if (!prefersReduced && !rafId && isVisible) {
+        prevNow = performance.now();
+        rafId = requestAnimationFrame(loop);
+      }
     };
 
     const ro = new ResizeObserver(resize);
@@ -557,20 +571,38 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
     const io = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
+        if (isVisible) {
+          readScrollTarget();
+          render(performance.now());
+          startLoop();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
       },
-      { threshold: 0 }
+      { rootMargin: '150px 0px', threshold: 0 }
     );
     io.observe(track);
 
-    document.addEventListener('scroll', readScrollTarget, { capture: true, passive: true });
+    const onScroll = () => {
+      if (!isVisible) return;
+      readScrollTarget();
+      if (prefersReduced) {
+        render(performance.now());
+      } else {
+        startLoop();
+      }
+    };
+
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     resize();
     render(performance.now());
-    if (!prefersReduced) rafId = requestAnimationFrame(loop);
+    startLoop();
 
     return () => {
       ro.disconnect();
       io.disconnect();
-      document.removeEventListener('scroll', readScrollTarget, { capture: true });
+      document.removeEventListener('scroll', onScroll, { capture: true });
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, []);
@@ -585,7 +617,7 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       const w = seam.clientWidth;
       const h = seam.clientHeight;
       if (!w || !h) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       seam.width = Math.round(w * dpr);
       seam.height = Math.round(h * dpr);
 

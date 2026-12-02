@@ -191,11 +191,16 @@ export function ParticleEmblem({ src, alt, className = '' }: ParticleEmblemProps
     };
 
     const tick = (now: number) => {
-      if (destroyed) return;
-      if (inView) {
-        draw(now);
-      }
+      rafId = 0;
+      if (destroyed || !inView) return;
+      draw(now);
       if (!prefersReduced) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const startTick = () => {
+      if (!destroyed && !prefersReduced && inView && !rafId) {
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -213,8 +218,14 @@ export function ParticleEmblem({ src, alt, className = '' }: ParticleEmblemProps
     const io = new IntersectionObserver(
       ([entry]) => {
         inView = entry.isIntersecting;
+        if (inView) {
+          startTick();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
       },
-      { threshold: 0 }
+      { rootMargin: '120px 0px', threshold: 0 }
     );
     io.observe(wrap);
 
@@ -250,9 +261,7 @@ export function ParticleEmblem({ src, alt, className = '' }: ParticleEmblemProps
     wrap.addEventListener('pointerdown', onClick);
 
     resize();
-    if (!prefersReduced) {
-      rafId = requestAnimationFrame(tick);
-    }
+    startTick();
 
     return () => {
       destroyed = true;

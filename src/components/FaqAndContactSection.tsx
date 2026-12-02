@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUp, ArrowUpRight, CheckCircle2, Plus } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Check, CheckCircle2, Copy, Mail, Plus } from 'lucide-react';
 import { PROCESS_AND_FAQ, SITE_INFO } from '../data/studioData';
 
 interface FaqAndContactSectionProps {
@@ -17,6 +17,7 @@ export function FaqAndContactSection({ preselectedScope }: FaqAndContactSectionP
   const [scope, setScope] = useState(preselectedScope || 'Business Websites');
   const [brief, setBrief] = useState('');
   const [sent, setSent] = useState(false);
+  const [copiedBrief, setCopiedBrief] = useState(false);
 
   useEffect(() => {
     if (preselectedScope) {
@@ -48,16 +49,47 @@ export function FaqAndContactSection({ preselectedScope }: FaqAndContactSectionP
     setCloudPrompt('');
   };
 
+  const inquirySubject = `Project Inquiry — ${scope}`;
+  const inquiryBody = `Name: ${name}\nEmail: ${email}\nScope: ${scope}\n\nGoal:\n${brief}`;
+
   const mailtoUrl = `mailto:${SITE_INFO.email}?subject=${encodeURIComponent(
-    `Project Inquiry — ${scope}`
-  )}&body=${encodeURIComponent(
-    `Name: ${name}\nEmail: ${email}\nScope: ${scope}\n\nGoal:\n${brief}`
-  )}`;
+    inquirySubject
+  )}&body=${encodeURIComponent(inquiryBody)}`;
+
+  const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+    SITE_INFO.email
+  )}&su=${encodeURIComponent(inquirySubject)}&body=${encodeURIComponent(inquiryBody)}`;
+
+  const copyBriefText = async () => {
+    const fullText = `To: ${SITE_INFO.email}\nSubject: ${inquirySubject}\n\n${inquiryBody}`;
+    try {
+      await navigator.clipboard.writeText(fullText);
+      setCopiedBrief(true);
+      window.setTimeout(() => setCopiedBrief(false), 2400);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = fullText;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        setCopiedBrief(true);
+        window.setTimeout(() => setCopiedBrief(false), 2400);
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+  };
 
   const handleSubmitBrief = (e: React.FormEvent) => {
     e.preventDefault();
     setSent(true);
-    window.open(mailtoUrl, '_blank', 'noopener,noreferrer');
+    const popup = window.open(gmailUrl, '_blank', 'noopener,noreferrer');
+    if (!popup) {
+      window.location.href = mailtoUrl;
+    }
   };
 
   return (
@@ -215,17 +247,79 @@ export function FaqAndContactSection({ preselectedScope }: FaqAndContactSectionP
                 {sent && (
                   <div
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      padding: '10px 12px',
+                      display: 'grid',
+                      gap: 10,
+                      padding: '12px 14px',
                       borderRadius: 'var(--radius-md)',
                       background: 'rgba(68, 204, 136, 0.14)',
                       fontSize: 13,
                     }}
                   >
-                    <CheckCircle2 size={15} style={{ color: 'var(--palette-accent)' }} />
-                    <span>Brief prepared for {SITE_INFO.email}.</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <CheckCircle2 size={15} style={{ color: 'var(--palette-accent)', flexShrink: 0 }} />
+                      <span>Brief ready for {SITE_INFO.email}. If Gmail didn&apos;t open automatically, use an option below:</span>
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      <a
+                        href={gmailUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '6px 12px',
+                          borderRadius: 'var(--radius-full)',
+                          background: 'var(--palette-b92)',
+                          color: 'var(--palette-b0)',
+                          fontSize: 12,
+                          fontWeight: 500,
+                        }}
+                      >
+                        <Mail size={13} />
+                        <span>Open in Gmail</span>
+                        <ArrowUpRight size={13} />
+                      </a>
+
+                      <a
+                        href={mailtoUrl}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '6px 12px',
+                          borderRadius: 'var(--radius-full)',
+                          border: '1px solid var(--palette-b20)',
+                          background: 'var(--palette-b0)',
+                          color: 'var(--palette-b92)',
+                          fontSize: 12,
+                          fontWeight: 500,
+                        }}
+                      >
+                        <span>Open Mail App</span>
+                      </a>
+
+                      <button
+                        type="button"
+                        onClick={copyBriefText}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '6px 12px',
+                          borderRadius: 'var(--radius-full)',
+                          border: '1px solid var(--palette-b20)',
+                          background: 'var(--palette-b0)',
+                          color: 'var(--palette-b92)',
+                          fontSize: 12,
+                          fontWeight: 500,
+                        }}
+                      >
+                        {copiedBrief ? <Check size={13} /> : <Copy size={13} />}
+                        <span>{copiedBrief ? 'Copied!' : 'Copy brief'}</span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </form>

@@ -37,11 +37,10 @@ function ProjectVideo({ src, poster, label }: { src: string; poster: string; lab
       poster={poster}
       aria-label={label}
       className="lift-media lift-video"
-      autoPlay
       loop
       muted
       playsInline
-      preload="metadata"
+      preload="none"
     />
   );
 }

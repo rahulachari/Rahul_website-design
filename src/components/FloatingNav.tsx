@@ -50,6 +50,17 @@ export function FloatingNav({ onOpenAsk }: FloatingNavProps) {
     };
   }, []);
 
+  const handleAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    setPanelOpen(false);
+    if (!href.startsWith('#')) return;
+    const target = document.getElementById(href.slice(1));
+    if (target) {
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth' });
+      window.history.replaceState(null, '', href);
+    }
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setPanelOpen(false);
@@ -80,7 +91,9 @@ export function FloatingNav({ onOpenAsk }: FloatingNavProps) {
                 <ul>
                   {NAV_LINKS.map((item) => (
                     <li key={item.href}>
-                      <a href={item.href}>{item.label}</a>
+                      <a href={item.href} onClick={(e) => handleAnchorClick(e, item.href)}>
+                        {item.label}
+                      </a>
                     </li>
                   ))}
                 </ul>
@@ -132,7 +145,7 @@ export function FloatingNav({ onOpenAsk }: FloatingNavProps) {
                     <a
                       key={link.href}
                       href={link.href}
-                      onClick={() => setPanelOpen(false)}
+                      onClick={(e) => handleAnchorClick(e, link.href)}
                     >
                       {link.label}
                     </a>
