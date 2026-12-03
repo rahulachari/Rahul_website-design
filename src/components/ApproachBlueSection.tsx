@@ -730,7 +730,9 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
                 borderBottom: '1px solid var(--color-line)',
               }}
             >
-              <strong style={{ fontSize: 18, fontWeight: 500 }}>How I design</strong>
+              <strong style={{ fontSize: 18, fontWeight: 500, color: 'var(--palette-b100)' }}>
+                How I design
+              </strong>
               <button
                 type="button"
                 onClick={() => setManifestoOpen(false)}
@@ -740,6 +742,7 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
                   height: 36,
                   borderRadius: '50%',
                   background: 'var(--palette-b10)',
+                  color: 'var(--palette-b100)',
                   display: 'grid',
                   placeItems: 'center',
                 }}
@@ -765,7 +768,9 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
                       background: 'var(--palette-b10)',
                     }}
                   >
-                    <dt style={{ fontWeight: 600, marginBottom: 4 }}>{item.word}</dt>
+                    <dt style={{ fontWeight: 600, marginBottom: 4, color: 'var(--palette-b100)' }}>
+                      {item.word}
+                    </dt>
                     <dd style={{ margin: 0, fontSize: 14, color: 'var(--palette-b60)' }}>
                       {item.line}
                     </dd>

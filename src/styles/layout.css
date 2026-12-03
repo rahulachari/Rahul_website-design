@@ -1689,6 +1689,7 @@
   max-height: 90svh;
   border-radius: var(--radius-panel);
   background: var(--palette-b0);
+  color: var(--palette-b100);
   box-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.22), var(--shadow-line);
   display: grid;
   grid-template-rows: auto 1fr;
@@ -1698,9 +1699,9 @@
 
 .case-modal-body {
   overflow-y: auto;
-  padding: clamp(20px, 3vw, 36px);
+  padding: clamp(18px, 2.6vw, 30px);
   display: grid;
-  gap: 28px;
+  gap: clamp(18px, 2.2vw, 24px);
 }
 
 .case-two-col {
