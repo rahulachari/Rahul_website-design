@@ -2,4 +2,3 @@ User-agent: *
 Allow: /
 
 Sitemap: https://www.rahulweb.me/sitemap.xml
-Host: https://www.rahulweb.me

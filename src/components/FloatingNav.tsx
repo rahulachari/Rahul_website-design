@@ -188,7 +188,7 @@ export function FloatingNav({ onOpenAsk }: FloatingNavProps) {
                       onClick={() => setPanelOpen(false)}
                     >
                       <span className="andreas-dropdown-thumb">
-                        <img src={project.image} alt="" />
+                        <img src={project.image} alt={`${project.name} — ${project.category}`} />
                       </span>
                       <span style={{ textAlign: 'left' }}>
                         <strong style={{ display: 'block', fontSize: 14, fontWeight: 500 }}>
