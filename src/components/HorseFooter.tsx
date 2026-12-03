@@ -479,40 +479,21 @@ export function HorseFooter() {
       createCheckerPattern(ctx, blueLight, white, lensStep),
       white,
     ];
-    const birdFlock = (isMobile
-      ? [
-          { xFrac: 0.14, yFrac: 0.24, speed: 28, flapHz: 5.0, phase: 0.2, scale: 0.9, light: false },
-          { xFrac: 0.28, yFrac: 0.14, speed: 23, flapHz: 4.5, phase: 1.9, scale: 0.78, light: true },
-          { xFrac: 0.44, yFrac: 0.30, speed: 31, flapHz: 5.4, phase: 3.4, scale: 0.88, light: false },
-          { xFrac: 0.62, yFrac: 0.18, speed: 25, flapHz: 4.7, phase: 4.8, scale: 0.82, light: true },
-        ]
-      : [
-          { xFrac: 0.12, yFrac: 0.24, speed: 34, flapHz: 5.2, phase: 0.2, scale: 1.0, light: false },
-          { xFrac: 0.24, yFrac: 0.14, speed: 28, flapHz: 4.6, phase: 1.7, scale: 0.85, light: true },
-          { xFrac: 0.38, yFrac: 0.28, speed: 38, flapHz: 5.6, phase: 3.1, scale: 0.96, light: false },
-          { xFrac: 0.56, yFrac: 0.12, speed: 26, flapHz: 4.4, phase: 4.4, scale: 0.8, light: true },
-          { xFrac: 0.72, yFrac: 0.22, speed: 32, flapHz: 5.0, phase: 2.3, scale: 0.92, light: false },
-        ]);
     let pointer: { x: number; y: number } | null = null;
     let lensR = 0;
     let targetR = 0;
     let lastT = 0;
     let phase = 0.85;
-    let runDist = 0;
     let inView = false;
     let rafId = 0;
     const startT = performance.now();
-    const wrapSpan = m + box.w + 48;
-    const startPos = box.x + box.w + 24;
-    const gallopSpeed = Math.max(28, m * 0.065);
 
     const drawFrame = (ts: number) => {
       const boxH = box.w * (21 / 25);
       const scale = box.w / 25;
-      const curX = ((((startPos - runDist) % wrapSpan) + wrapSpan) % wrapSpan) - (box.w + 24);
       const pad = 0.2;
       const u = {
-        x: curX - box.w * pad,
+        x: box.x - box.w * pad,
         y: box.y - boxH * pad,
         w: box.w * (1 + 2 * pad),
         h: boxH * (1 + 2 * pad),
@@ -540,17 +521,17 @@ export function HorseFooter() {
         const shift = ((ts - startT) / 1000) * (box.w / 24);
 
         for (let py = box.y; py < box.y + boxH; py += cell) {
-          for (let px = curX; px < curX + box.w; px += cell) {
+          for (let px = box.x; px < box.x + box.w; px += cell) {
             if (Math.hypot(px + cell * 0.5 - pointer.x, py + cell * 0.5 - pointer.y) > lensR) {
               continue;
             }
-            const val = fbm(((px - curX + shift) / box.w) * 2.4, ((py - box.y) / boxH) * 5.0, 12);
+            const val = fbm(((px + shift) / box.w) * 2.4, ((py - box.y) / boxH) * 5.0, 12);
             const tone =
               (val >= 0.42 ? 1 : 0) +
               (val >= 0.49 ? 1 : 0) +
               (val >= 0.55 ? 1 : 0) +
               (val >= 0.61 ? 1 : 0) +
-              (hash2D(Math.round(px - curX), Math.round(py), 3) > 0.96 ? 1 : 0);
+              (hash2D(Math.round(px), Math.round(py), 3) > 0.96 ? 1 : 0);
             ctx.fillStyle = pal[Math.min(4, tone)];
             ctx.fillRect(px, py, cell + 0.5, cell + 0.5);
           }
@@ -560,7 +541,7 @@ export function HorseFooter() {
 
       offCtx.setTransform(1, 0, 0, 1, 0, 0);
       offCtx.clearRect(0, 0, offscreen.width, offscreen.height);
-      offCtx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * curX, dpr * box.y);
+      offCtx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * box.x, dpr * box.y);
       offCtx.fillStyle = '#000';
       drawArticulatedHorse(offCtx, gallopPose(phase, 1), HORSE_PATH_D);
 
@@ -568,67 +549,6 @@ export function HorseFooter() {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalCompositeOperation = 'destination-in';
       ctx.drawImage(offscreen, 0, 0);
-      ctx.restore();
-
-      // Moving pixel birds matching the sky-blue striped horse gliding across the upper sky
-      const tSec = prefersReduced ? 0 : (ts - startT) / 1000;
-      const skyMinY = x + (isMobile ? 16 : 24);
-      const skyMaxY = Math.max(skyMinY + 48, box.y + boxH * 0.25);
-      const birdWrapW = m + 120;
-      const baseBirdPx = isMobile ? 2.4 : 3.2;
-
-      ctx.save();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.globalCompositeOperation = 'destination-over';
-
-      for (const b of birdFlock) {
-        const bx = (((b.xFrac * birdWrapW - tSec * b.speed) % birdWrapW) + birdWrapW) % birdWrapW - 60;
-        const by =
-          skyMinY +
-          b.yFrac * (skyMaxY - skyMinY) +
-          (prefersReduced ? 0 : Math.sin(tSec * 2.1 + b.phase) * 4);
-        const flap = prefersReduced ? 0.5 : Math.sin(tSec * b.flapHz + b.phase);
-        const offsets =
-          flap > 0.3
-            ? [
-                [-3, -2],
-                [-2, -1],
-                [-1, 0],
-                [0, 1],
-                [1, 0],
-                [2, -1],
-                [3, -2],
-              ]
-            : flap < -0.3
-            ? [
-                [-3, 1],
-                [-2, 0],
-                [-1, -1],
-                [0, -1],
-                [1, -1],
-                [2, 0],
-                [3, 1],
-              ]
-            : [
-                [-3, 0],
-                [-2, -1],
-                [-1, -1],
-                [0, 0],
-                [1, -1],
-                [2, -1],
-                [3, 0],
-              ];
-        const bp = baseBirdPx * b.scale;
-        ctx.fillStyle = b.light ? blueLight : blue;
-        for (const [ox, oy] of offsets) {
-          ctx.fillRect(
-            Math.round(bx + ox * bp),
-            Math.round(by + oy * bp),
-            Math.ceil(bp),
-            Math.ceil(bp)
-          );
-        }
-      }
       ctx.restore();
     };
 
@@ -644,8 +564,7 @@ export function HorseFooter() {
       if (lensR === 0 && targetR === 0) pointer = null;
 
       if (inView) {
-        phase = (phase + dt / 760) % 1;
-        runDist = (runDist + (dt / 1000) * gallopSpeed) % wrapSpan;
+        phase = (phase + dt / 680) % 1;
       }
 
       drawFrame(ts);
@@ -686,7 +605,7 @@ export function HorseFooter() {
     };
 
     const onTap = (e: PointerEvent) => {
-      if (e.pointerType !== 'touch' || (e.target as HTMLElement)?.closest('a')) return;
+      if (e.pointerType !== 'touch' || (e.target as HTMLElement)?.closest('a, button')) return;
       if (targetR > 0) {
         targetR = 0;
       } else {
