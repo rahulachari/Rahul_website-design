@@ -261,21 +261,21 @@ export function HorseFooter() {
 
     const isMobile = m <= 820;
     const isTablet = m > 820 && m <= 1024;
-    const grassCell = m < 640 ? 12 : 16;
-    const grassBandH = Math.round(Math.max(64, Math.min(108, g * 0.13)));
-    const grassGroundOffset = Math.round(grassBandH * 0.44);
-    const zGap = isMobile ? 16 : isTablet ? 28 : 40;
-    const mobileSunReserve = isMobile ? 176 : 0;
+    const grassCell = m < 640 ? 7 : isTablet ? 8 : 9;
+    const grassBandH = Math.round(Math.max(58, Math.min(98, g * 0.125)));
+    const grassGroundOffset = Math.round(grassBandH * 0.42);
+    const zGap = isMobile ? 14 : isTablet ? 28 : 40;
+    const mobileSunReserve = isMobile ? 154 : 0;
     const gutter = m >= 1024 ? 88 : m >= 810 ? 32 : 16;
     const maxW = Math.min(m - 2 * gutter, 1360);
-    const sunReserveX = isTablet ? gutter + 210 : 0;
+    const sunReserveX = isTablet ? gutter + 205 : 0;
     const availHorseW = isTablet ? Math.max(240, m - sunReserveX - gutter) : maxW;
     const availHorseH = Math.max(140, g - x - mobileSunReserve - zGap - grassGroundOffset);
 
     const wFactor = isMobile ? 1.0 : isTablet ? 0.72 : 0.68;
     const horseW = Math.min(m * wFactor, availHorseW, (availHorseH * 25) / 21.4);
     const horseX = isTablet
-      ? sunReserveX + Math.max(0, (m - sunReserveX - gutter - horseW) * 0.45)
+      ? gutter + Math.max(0, (availHorseW - horseW) * 0.45)
       : (m - horseW) / 2;
     const box = {
       x: horseX,
@@ -296,7 +296,11 @@ export function HorseFooter() {
     const spacing = 7;
     const lineW = 1.5;
     const lensStep = Math.max(1, Math.round((dpr * cell) / 7));
-    const grassStep = Math.max(1, Math.round((dpr * grassCell) / 8));
+    const grassStep = Math.max(1, Math.round((dpr * grassCell) / 4));
+    const grassDeep = '#156E42';
+    const grassMid = '#229E56';
+    const grassBright = styles.getPropertyValue('--palette-accent').trim() || '#44CC88';
+    const grassPale = '#A9EED0';
     const pal = [
       blue,
       createCheckerPattern(ctx, blue, blueLight, lensStep),
@@ -305,10 +309,13 @@ export function HorseFooter() {
       white,
     ];
     const grassPal = [
-      blue,
-      createCheckerPattern(ctx, blue, blueLight, grassStep),
-      blueLight,
-      createCheckerPattern(ctx, blueLight, white, grassStep),
+      grassDeep,
+      createCheckerPattern(ctx, grassDeep, grassMid, grassStep),
+      grassMid,
+      createCheckerPattern(ctx, grassMid, grassBright, grassStep),
+      grassBright,
+      createCheckerPattern(ctx, grassBright, white, grassStep),
+      createCheckerPattern(ctx, grassPale, white, grassStep),
     ];
     let pointer: { x: number; y: number } | null = null;
     let lensR = 0;
@@ -382,24 +389,28 @@ export function HorseFooter() {
       ctx.drawImage(offscreen, 0, 0);
       ctx.restore();
 
-      // Animated hero-style drifting pixel grass field across bottom horizon behind hooves
-      const grassRows = Math.max(5, Math.ceil(grassBandH / grassCell));
+      // Realistic green & white moving zigzag pixel grass horizon under the lifted horse
+      const grassRows = Math.max(7, Math.ceil(grassBandH / grassCell));
       const grassCols = Math.ceil(m / grassCell) + 1;
       const grassTop = g - grassRows * grassCell;
-      const windPx = prefersReduced ? 0 : ((ts - startT) / 1000) * (m / 30);
-      const bladeFreq = 2.2 / Math.max(480, m);
+      const tSec = prefersReduced ? 0 : (ts - startT) / 1000;
+      const windPx = tSec * (m / 26);
+      const bladeFreq = 2.0 / Math.max(480, m);
 
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = 'destination-over';
       for (let c = 0; c < grassCols; c++) {
         const worldX = c * grassCell - windPx;
+        const phasePos = (((worldX / (grassCell * 3.8)) % 1) + 1) % 1;
+        const tooth = 1 - Math.abs(phasePos * 2 - 1);
         const sway = fbm(worldX * bladeFreq, 0.4, 7);
-        const tuft = fbm(worldX * bladeFreq * 2.4, 1.7, 19);
-        const heightRows = Math.max(
-          2,
-          Math.min(grassRows, Math.round((0.36 + sway * 0.5 + tuft * 0.18) * grassRows))
+        const tuft = fbm(worldX * bladeFreq * 2.1, 1.3, 19);
+        const heightRatio = Math.min(
+          1,
+          0.22 + sway * 0.32 + tooth * (0.36 + 0.14 * tuft)
         );
+        const heightRows = Math.max(2, Math.round(heightRatio * grassRows));
         const startRow = grassRows - heightRows;
         const clumpId = Math.floor(worldX / grassCell);
 
@@ -408,11 +419,17 @@ export function HorseFooter() {
           const jitter = hash2D(clumpId, r, 11);
           let toneIdx = 0;
           if (depthFromTip === 0) {
-            toneIdx = jitter < 0.45 ? 3 : 2;
+            toneIdx = jitter < 0.5 ? 6 : 5;
           } else if (depthFromTip === 1) {
-            toneIdx = jitter < 0.45 ? 2 : 1;
-          } else if (depthFromTip === 2 && jitter > 0.65) {
-            toneIdx = 1;
+            toneIdx = jitter < 0.45 ? 5 : 4;
+          } else if (depthFromTip === 2) {
+            toneIdx = jitter < 0.4 ? 4 : 3;
+          } else if (depthFromTip === 3) {
+            toneIdx = jitter < 0.45 ? 3 : 2;
+          } else if (depthFromTip === 4) {
+            toneIdx = jitter < 0.5 ? 2 : 1;
+          } else {
+            toneIdx = jitter > 0.78 ? 1 : 0;
           }
           ctx.fillStyle = grassPal[toneIdx];
           ctx.fillRect(
