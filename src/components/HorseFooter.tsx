@@ -614,6 +614,16 @@ export function HorseFooter() {
         </ul>
       </div>
 
+      <button
+        type="button"
+        className="footer-top-btn"
+        aria-label="Back to top"
+        title="Back to top"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      >
+        <img src="/images/top-keycap.png" alt="Back to top" />
+      </button>
+
       <canvas ref={canvasRef} className="site-footer-horse" aria-hidden="true" />
     </footer>
   );
