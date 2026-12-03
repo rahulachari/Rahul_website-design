@@ -67,7 +67,8 @@ export function HeroCloud() {
       const sticky = stickyRef.current;
       if (!track) return;
       const rect = track.getBoundingClientRect();
-      const scrollable = Math.max(1, rect.height - window.innerHeight);
+      const stickyHeight = sticky?.offsetHeight || window.innerHeight;
+      const scrollable = Math.max(1, rect.height - stickyHeight);
       const p = Math.max(0, Math.min(1, -rect.top / scrollable));
       progressRef.current = p;
 

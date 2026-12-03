@@ -163,7 +163,9 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
     const globeCtx = globeCache.getContext('2d');
     let cachedW = 0;
     let cachedH = 0;
+    let cachedCopyTop = 0;
     let cachedDpr = 1;
+    let gridBuf = new Int8Array(0);
     let tones: Array<string | CanvasPattern> = [];
     let lastSample = { cy: -999, r: -999, lon: -999, lat: -999 };
     let lastBlueState = '';
@@ -202,6 +204,8 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       cachedW = w;
       cachedH = h;
       cachedDpr = dpr;
+      const copyEl = sticky.querySelector('.values-copy') as HTMLElement | null;
+      cachedCopyTop = copyEl ? copyEl.offsetTop : Math.round(h * 0.72);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       globeCache.width = canvas.width;
@@ -309,7 +313,11 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       const rows = Math.floor((gBottom - startY) / cell) + 1;
       if (cols <= 0 || rows <= 0) return;
 
-      const grid = new Int8Array(cols * rows);
+      const needed = cols * rows;
+      if (gridBuf.length < needed) {
+        gridBuf = new Int8Array(needed);
+      }
+      const grid = gridBuf;
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
           const px = startX + col * cell;
@@ -419,11 +427,15 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
         gait.phase = (gait.phase + (dt * 1000) / gallopMs) % 1;
       }
 
-      const cell = isMobile ? 11 : 14;
-      const copyEl = sticky.querySelector('.values-copy') as HTMLElement | null;
-      const availH = (copyEl ? copyEl.offsetTop : h * 0.72) - 88;
-      const restR = Math.max(88, Math.min(h * 0.27, w * 0.34, availH / 2));
-      const restCy = 56 + Math.max(restR + 24, availH / 2);
+      const cell = isMobile ? 12 : 14;
+      const copyTop = cachedCopyTop || h * 0.72;
+      const availH = isMobile ? Math.max(160, copyTop - 100) : copyTop - 88;
+      const restR = isMobile
+        ? Math.max(82, Math.min(w * 0.34, availH * 0.42, h * 0.24))
+        : Math.max(88, Math.min(h * 0.27, w * 0.34, availH / 2));
+      const restCy = isMobile
+        ? Math.max(restR + 72, copyTop - restR - 36)
+        : 56 + Math.max(restR + 24, availH / 2);
 
       // Dome radius stays clearly round and unclipped at the top edge on both desktop & 9:16 mobile!
       const domeR = isMobile ? Math.min(w * 0.85, h * 0.42) : Math.min(w * 0.48, h * 0.62);
@@ -457,11 +469,12 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
       };
 
       // Only re-rasterize the pixel Earth when geometry or rotation moves enough
+      const posStep = isMobile ? 3.5 : 2.5;
       if (
-        Math.abs(cy - lastSample.cy) > 2.5 ||
-        Math.abs(r - lastSample.r) > 2.5 ||
-        Math.abs(gLon - lastSample.lon) > 0.75 ||
-        Math.abs(gLat - lastSample.lat) > 0.75
+        Math.abs(cy - lastSample.cy) > posStep ||
+        Math.abs(r - lastSample.r) > posStep ||
+        Math.abs(gLon - lastSample.lon) > 0.85 ||
+        Math.abs(gLat - lastSample.lat) > 0.85
       ) {
         rebuildGlobeCache(cx, cy, r, cell, basis, horseBox);
         lastSample = { cy, r, lon: gLon, lat: gLat };

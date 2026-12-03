@@ -854,6 +854,7 @@
   height: 100svh;
   overflow: hidden;
   contain: layout paint;
+  transform: translateZ(0);
   background: var(--palette-b0);
 }
 
@@ -909,9 +910,12 @@
 }
 
 .blue-white-seam {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 140px;
+  margin-top: -2px;
   background: var(--palette-b0);
 }
 
