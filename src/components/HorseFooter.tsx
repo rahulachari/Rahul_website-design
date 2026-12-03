@@ -1,98 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FOOTER_ZONES, SITE_INFO } from '../data/studioData';
 import { createCheckerPattern, fbm, hash2D } from './PixelSkyCanvas';
+import { playKeyClick } from '../utils/soundEngine';
 
 function BackToTopKeycap() {
   const btnRef = useRef<HTMLButtonElement | null>(null);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const noiseBufRef = useRef<AudioBuffer | null>(null);
   const pointerDownRef = useRef(false);
   const lastPointerDownAtRef = useRef(0);
   const scrollTimerRef = useRef<number>(0);
   const [pressed, setPressed] = useState(false);
   const [pulseCount, setPulseCount] = useState(0);
 
-  const ensureAudio = () => {
-    try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return null;
-      if (!audioCtxRef.current) {
-        audioCtxRef.current = new AudioCtx();
-      }
-      const ctx = audioCtxRef.current;
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
-      if (!noiseBufRef.current) {
-        const len = Math.floor(ctx.sampleRate * 0.03);
-        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
-        }
-        noiseBufRef.current = buf;
-      }
-      return ctx;
-    } catch {
-      return null;
-    }
-  };
-
-  const playSwitchSound = (stage: 'down' | 'up') => {
-    const ctx = ensureAudio();
-    const noiseBuf = noiseBufRef.current;
-    if (!ctx || !noiseBuf) return;
-
-    try {
-      const now = ctx.currentTime;
-
-      // Crisp mechanical switch leaf transient
-      const noise = ctx.createBufferSource();
-      noise.buffer = noiseBuf;
-      const filter = ctx.createBiquadFilter();
-      filter.type = stage === 'down' ? 'bandpass' : 'highpass';
-      filter.frequency.setValueAtTime(stage === 'down' ? 2800 : 3600, now);
-      filter.Q.setValueAtTime(1.5, now);
-
-      const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(stage === 'down' ? 0.52 : 0.28, now);
-      nGain.gain.exponentialRampToValueAtTime(0.001, now + (stage === 'down' ? 0.018 : 0.013));
-
-      noise.connect(filter);
-      filter.connect(nGain);
-      nGain.connect(ctx.destination);
-      noise.start(now);
-
-      // Low-end housing thock (downstroke) / spring top-out tap (upstroke)
-      const osc = ctx.createOscillator();
-      const oGain = ctx.createGain();
-      osc.type = stage === 'down' ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(stage === 'down' ? 215 : 280, now);
-      osc.frequency.exponentialRampToValueAtTime(
-        stage === 'down' ? 74 : 135,
-        now + (stage === 'down' ? 0.038 : 0.022)
-      );
-
-      oGain.gain.setValueAtTime(stage === 'down' ? 0.42 : 0.16, now);
-      oGain.gain.exponentialRampToValueAtTime(0.001, now + (stage === 'down' ? 0.042 : 0.024));
-
-      osc.connect(oGain);
-      oGain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.048);
-    } catch {
-      // Audio playback blocked or unavailable; ignore cleanly
-    }
-  };
-
   useEffect(() => {
     return () => {
       if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
-      if (audioCtxRef.current && typeof audioCtxRef.current.close === 'function') {
-        audioCtxRef.current.close().catch(() => {});
-      }
     };
   }, []);
 
@@ -119,7 +40,7 @@ function BackToTopKeycap() {
     pointerDownRef.current = true;
     lastPointerDownAtRef.current = performance.now();
     setPressed(true);
-    playSwitchSound('down');
+    playKeyClick('down', 1);
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
         navigator.vibrate(12);
@@ -137,18 +58,18 @@ function BackToTopKeycap() {
     pointerDownRef.current = false;
     setPressed(false);
     setPulseCount((c) => c + 1);
-    playSwitchSound('up');
+    playKeyClick('up', 1);
   };
 
   const handleClick = () => {
     const isKeyboardActivation = performance.now() - lastPointerDownAtRef.current > 900;
     if (isKeyboardActivation) {
       setPressed(true);
-      playSwitchSound('down');
+      playKeyClick('down', 1);
       window.setTimeout(() => {
         setPressed(false);
         setPulseCount((c) => c + 1);
-        playSwitchSound('up');
+        playKeyClick('up', 1);
       }, 75);
     }
     if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
@@ -161,6 +82,7 @@ function BackToTopKeycap() {
     <button
       ref={btnRef}
       type="button"
+      data-sound="custom"
       className={`footer-top-btn ${pressed ? 'is-pressed' : ''}`}
       aria-label="Back to top"
       title="Back to top"

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFlowIn } from './hooks/useFlowIn';
+import { initOpeningPixelSound, installGlobalButtonSounds } from './utils/soundEngine';
 import { FloatingNav } from './components/FloatingNav';
 import { HeroCloud } from './components/HeroCloud';
 import { CaseStudiesSection } from './components/CaseStudiesSection';
@@ -14,6 +15,15 @@ export function App() {
   const [preselectedScope, setPreselectedScope] = useState('Business Websites');
 
   useFlowIn();
+
+  useEffect(() => {
+    const cleanupButtons = installGlobalButtonSounds();
+    const cleanupOpening = initOpeningPixelSound();
+    return () => {
+      cleanupButtons();
+      cleanupOpening();
+    };
+  }, []);
 
   const jumpToInquiry = (scopeName?: string) => {
     if (scopeName) setPreselectedScope(scopeName);
