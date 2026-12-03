@@ -244,7 +244,14 @@ export function ApproachBlueSection({ onStartProject }: ApproachBlueSectionProps
 
       ctx.fillStyle = '#FFFFFF';
       ctx.beginPath();
-      ctx.roundRect(px, py - pillH / 2, pillW, pillH, pillH / 2);
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(px, py - pillH / 2, pillW, pillH, pillH / 2);
+      } else {
+        const capR = pillH / 2;
+        ctx.arc(px + capR, py, capR, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.arc(px + pillW - capR, py, capR, -Math.PI * 0.5, Math.PI * 0.5);
+        ctx.closePath();
+      }
       ctx.fill();
 
       const r = flagSize * 0.48;

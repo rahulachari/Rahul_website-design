@@ -67,9 +67,13 @@ export function FaqAndContactSection({ preselectedScope }: FaqAndContactSectionP
   const copyBriefText = async () => {
     const fullText = `To: ${SITE_INFO.email}\nSubject: ${inquirySubject}\n\n${inquiryBody}`;
     try {
-      await navigator.clipboard.writeText(fullText);
-      setCopiedBrief(true);
-      window.setTimeout(() => setCopiedBrief(false), 2400);
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(fullText);
+        setCopiedBrief(true);
+        window.setTimeout(() => setCopiedBrief(false), 2400);
+        return;
+      }
+      throw new Error('Clipboard API unavailable');
     } catch {
       const ta = document.createElement('textarea');
       ta.value = fullText;
