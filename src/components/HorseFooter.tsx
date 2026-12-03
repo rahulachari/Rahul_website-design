@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FOOTER_ZONES, SITE_INFO } from '../data/studioData';
 import { createCheckerPattern, fbm, hash2D } from './PixelSkyCanvas';
-import { ParticleEmblem } from './ParticleEmblem';
 
 /**
  * Exact horse silhouette Path2D from andreas.vision (25x21 coordinate space)
@@ -262,22 +261,16 @@ export function HorseFooter() {
     const isMobile = m <= 820;
     const isTablet = m > 820 && m <= 1024;
     const bottomMargin = isMobile ? 8 : 10;
-    const zGap = isMobile ? 14 : isTablet ? 28 : 40;
-    const mobileSunReserve = isMobile ? 136 : 0;
+    const zGap = isMobile ? 24 : isTablet ? 28 : 40;
     const gutter = m >= 1024 ? 88 : m >= 810 ? 32 : 16;
     const maxW = Math.min(m - 2 * gutter, 1360);
-    const sunReserveX = isTablet ? gutter + 205 : 0;
-    const availHorseW = isTablet ? Math.max(240, m - sunReserveX - gutter) : maxW;
-    const availHorseH = Math.max(140, g - x - mobileSunReserve - zGap - bottomMargin);
+    const availHorseH = Math.max(140, g - x - zGap - bottomMargin);
 
-    const wFactor = isMobile ? 1.0 : isTablet ? 0.72 : 0.68;
-    const horseW = Math.min(m * wFactor, availHorseW, (availHorseH * 25) / 21.4);
-    const horseX = isTablet
-      ? gutter + Math.max(0, (availHorseW - horseW) * 0.45)
-      : (m - horseW) / 2;
+    const wFactor = isMobile ? 0.92 : isTablet ? 0.82 : 0.68;
+    const horseW = Math.min(m * wFactor, maxW, (availHorseH * 25) / 21.4);
     const box = {
-      x: horseX,
-      y: Math.max(x + mobileSunReserve + 8, g - bottomMargin - (horseW * 20.4) / 25),
+      x: (m - horseW) / 2,
+      y: Math.max(x + zGap, g - bottomMargin - (horseW * 20.4) / 25),
       w: horseW,
     };
 
@@ -620,11 +613,6 @@ export function HorseFooter() {
           })}
         </ul>
       </div>
-
-      <ParticleEmblem
-        src="/images/footer-portrait.jpg"
-        alt="Interactive particle emblem — hover or click to scatter"
-      />
 
       <canvas ref={canvasRef} className="site-footer-horse" aria-hidden="true" />
     </footer>
