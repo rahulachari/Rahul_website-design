@@ -320,16 +320,21 @@ export function HorseFooter() {
     let targetR = 0;
     let lastT = 0;
     let phase = 0.85;
+    let runDist = 0;
     let inView = false;
     let rafId = 0;
     const startT = performance.now();
+    const wrapSpan = m + box.w + 48;
+    const startPos = box.x + box.w + 24;
+    const gallopSpeed = Math.max(58, m * 0.14);
 
     const drawFrame = (ts: number) => {
       const boxH = box.w * (21 / 25);
       const scale = box.w / 25;
+      const curX = ((((startPos - runDist) % wrapSpan) + wrapSpan) % wrapSpan) - (box.w + 24);
       const pad = 0.2;
       const u = {
-        x: box.x - box.w * pad,
+        x: curX - box.w * pad,
         y: box.y - boxH * pad,
         w: box.w * (1 + 2 * pad),
         h: boxH * (1 + 2 * pad),
@@ -354,20 +359,20 @@ export function HorseFooter() {
       ctx.stroke();
 
       if (pointer && lensR > 1) {
-        const shift = prefersReduced ? 0 : ((ts - startT) / 1000) * (box.w / 24);
+        const shift = ((ts - startT) / 1000) * (box.w / 24);
 
         for (let py = box.y; py < box.y + boxH; py += cell) {
-          for (let px = box.x; px < box.x + box.w; px += cell) {
+          for (let px = curX; px < curX + box.w; px += cell) {
             if (Math.hypot(px + cell * 0.5 - pointer.x, py + cell * 0.5 - pointer.y) > lensR) {
               continue;
             }
-            const val = fbm(((px + shift) / box.w) * 2.4, ((py - box.y) / boxH) * 5.0, 12);
+            const val = fbm(((px - curX + shift) / box.w) * 2.4, ((py - box.y) / boxH) * 5.0, 12);
             const tone =
               (val >= 0.42 ? 1 : 0) +
               (val >= 0.49 ? 1 : 0) +
               (val >= 0.55 ? 1 : 0) +
               (val >= 0.61 ? 1 : 0) +
-              (hash2D(Math.round(px), Math.round(py), 3) > 0.96 ? 1 : 0);
+              (hash2D(Math.round(px - curX), Math.round(py), 3) > 0.96 ? 1 : 0);
             ctx.fillStyle = pal[Math.min(4, tone)];
             ctx.fillRect(px, py, cell + 0.5, cell + 0.5);
           }
@@ -377,7 +382,7 @@ export function HorseFooter() {
 
       offCtx.setTransform(1, 0, 0, 1, 0, 0);
       offCtx.clearRect(0, 0, offscreen.width, offscreen.height);
-      offCtx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * box.x, dpr * box.y);
+      offCtx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * curX, dpr * box.y);
       offCtx.fillStyle = '#000';
       drawArticulatedHorse(offCtx, gallopPose(phase, 1), HORSE_PATH_D);
 
@@ -450,7 +455,7 @@ export function HorseFooter() {
     };
 
     const tick = (ts: number) => {
-      const dt = lastT ? ts - lastT : 16;
+      const dt = Math.min(50, lastT ? ts - lastT : 16);
       lastT = ts;
       const rate = targetR > lensR ? lensMax / 120 : lensMax / 90;
       lensR = prefersReduced
@@ -460,12 +465,13 @@ export function HorseFooter() {
         : Math.max(targetR, lensR - rate * dt);
       if (lensR === 0 && targetR === 0) pointer = null;
 
-      if (!prefersReduced && inView) {
-        phase = (phase + dt / 500) % 1;
+      if (inView) {
+        phase = (phase + dt / 480) % 1;
+        runDist = (runDist + (dt / 1000) * gallopSpeed) % wrapSpan;
       }
 
       drawFrame(ts);
-      if (lensR !== targetR || (!prefersReduced && (lensR > 0 || inView))) {
+      if (inView || lensR !== targetR || lensR > 0) {
         rafId = requestAnimationFrame(tick);
       } else {
         rafId = 0;
