@@ -86,8 +86,8 @@ export function playKeyClick(stage: 'down' | 'up', volumeScale = 1): void {
 }
 
 /**
- * Plays crisp sky-pixel bloom & word-reveal notes synced with the Hero intro animation
- * (0ms cloud bloom + 120ms/190ms/260ms/330ms/400ms word-chip cadence).
+ * Plays sky-pixel bloom notes strictly in sync with page opening when autoplay is allowed
+ * (never plays late during scrolling or touch gestures).
  */
 function schedulePixelSequence(ctx: AudioContext): void {
   if (introPlayed || !sharedNoise) return;
@@ -95,7 +95,6 @@ function schedulePixelSequence(ctx: AudioContext): void {
 
   try {
     const base = ctx.currentTime + 0.015;
-    // Matched to Hero PixelSkyCanvas bloom + 5 WordReveal steps ("Designer who ships with vision")
     const notes: Array<{ atSec: number; freq: number; gain: number; dur: number }> = [
       { atSec: 0.0, freq: 523.25, gain: 0.055, dur: 0.14 },
       { atSec: 0.12, freq: 659.25, gain: 0.065, dur: 0.15 },
@@ -108,7 +107,6 @@ function schedulePixelSequence(ctx: AudioContext): void {
     for (const n of notes) {
       const t = base + n.atSec;
 
-      // Soft airy pixel step tone
       const osc = ctx.createOscillator();
       const toneGain = ctx.createGain();
       osc.type = 'sine';
@@ -124,7 +122,6 @@ function schedulePixelSequence(ctx: AudioContext): void {
       osc.start(t);
       osc.stop(t + n.dur + 0.01);
 
-      // Crisp micro-pixel shimmer tick synced with each step
       const blip = ctx.createBufferSource();
       blip.buffer = sharedNoise;
       const bp = ctx.createBiquadFilter();
@@ -155,72 +152,41 @@ export function initOpeningPixelSound(): () => void {
   const ctx = getAudioContext();
   if (!ctx) return () => {};
 
-  if (ctx.state === 'running' && window.scrollY < 160) {
+  // Play only during the actual hero opening (never attach touch/scroll hijack listeners)
+  if (ctx.state === 'running' && window.scrollY < 120) {
     schedulePixelSequence(ctx);
     return () => {};
   }
 
-  // Fallback for browsers blocking autoplay until first interaction:
-  // unlock synchronously and play the hero pixel bloom chime once if still near top
   try {
     ctx
       .resume()
       .then(() => {
-        if (!introPlayed && ctx.state === 'running' && window.scrollY < 160) {
+        if (!introPlayed && ctx.state === 'running' && window.scrollY < 120) {
           schedulePixelSequence(ctx);
         }
       })
       .catch(() => {});
   } catch {
-    // Wait for gesture unlock
+    // Browser blocked pre-interaction autoplay cleanly
   }
 
-  const unlockAndPlay = (e: Event) => {
-    cleanup();
-    // If the user's first tap was directly on a button/link, don't clash with its key click
-    if (e.target instanceof Element && e.target.closest(CLICK_SELECTOR)) {
-      introPlayed = true;
-      resumeContext(ctx);
-      return;
-    }
-    try {
-      ctx
-        .resume()
-        .then(() => {
-          if (!introPlayed && window.scrollY < 160) {
-            schedulePixelSequence(ctx);
-          }
-        })
-        .catch(() => {});
-    } catch {
-      // Ignore gesture unlock error
-    }
-  };
-
-  const cleanup = () => {
-    window.removeEventListener('pointerdown', unlockAndPlay, true);
-    window.removeEventListener('keydown', unlockAndPlay, true);
-    window.removeEventListener('touchstart', unlockAndPlay, true);
-  };
-
-  window.addEventListener('pointerdown', unlockAndPlay, { capture: true, passive: true });
-  window.addEventListener('keydown', unlockAndPlay, { capture: true, passive: true });
-  window.addEventListener('touchstart', unlockAndPlay, { capture: true, passive: true });
-
-  return cleanup;
+  return () => {};
 }
 
+// Strictly action buttons only — excludes project cards, service cards, FAQ items, nav/footer links, and video cards
 const CLICK_SELECTOR =
-  'button, a.pills-cta, a.pill-main, a.lift-link, a.andreas-dropdown-row, a.edge-ribbon-white, a.site-footer-link, .andreas-links a, .andreas-dropdown-links a, select';
+  '.pills-cta, .pill-main, .andreas-horse-btn, .andreas-mobile-dots, .ask-cloud-submit, .ask-cloud-brief-link, button:not(.faq-card-btn):not(.stamp-card)';
 
 /**
- * Attaches global delegated mechanical keyboard click sounds to all site buttons,
- * interactive links, selects, and cards (except controls marked data-sound="custom").
+ * Attaches mechanical keyboard click sounds strictly to actual UI buttons
+ * (mouse plays down/up immediately; touch plays only on completed click so scrolling stays silent).
  */
 export function installGlobalButtonSounds(): () => void {
-  let activeEl: Element | null = null;
+  let activeMouseBtn: Element | null = null;
+  let lastMouseDownAt = 0;
 
-  const resolveTarget = (target: EventTarget | null): Element | null => {
+  const resolveButton = (target: EventTarget | null): Element | null => {
     if (!(target instanceof Element)) return null;
     const match = target.closest(CLICK_SELECTOR);
     if (!match || match.hasAttribute('data-sound')) return null;
@@ -229,35 +195,38 @@ export function installGlobalButtonSounds(): () => void {
   };
 
   const onPointerDown = (e: PointerEvent) => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    const match = resolveTarget(e.target);
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const match = resolveButton(e.target);
     if (!match) return;
-    activeEl = match;
+    activeMouseBtn = match;
+    lastMouseDownAt = performance.now();
     playKeyClick('down', 0.72);
   };
 
   const onPointerUp = () => {
-    if (!activeEl) return;
-    activeEl = null;
+    if (!activeMouseBtn) return;
+    activeMouseBtn = null;
     playKeyClick('up', 0.68);
   };
 
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
-    const match = resolveTarget(e.target);
+  const onClick = (e: MouseEvent) => {
+    const match = resolveButton(e.target);
     if (!match) return;
+    // Mouse already played down/up via pointer events; play here for touch taps or keyboard clicks
+    if (performance.now() - lastMouseDownAt < 500) return;
     playKeyClick('down', 0.72);
+    window.setTimeout(() => playKeyClick('up', 0.68), 55);
   };
 
   document.addEventListener('pointerdown', onPointerDown, { passive: true });
   window.addEventListener('pointerup', onPointerUp, { passive: true });
   window.addEventListener('pointercancel', onPointerUp, { passive: true });
-  document.addEventListener('keydown', onKeyDown, { passive: true });
+  document.addEventListener('click', onClick, { passive: true });
 
   return () => {
     document.removeEventListener('pointerdown', onPointerDown);
     window.removeEventListener('pointerup', onPointerUp);
     window.removeEventListener('pointercancel', onPointerUp);
-    document.removeEventListener('keydown', onKeyDown);
+    document.removeEventListener('click', onClick);
   };
 }
