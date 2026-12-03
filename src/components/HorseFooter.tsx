@@ -263,9 +263,9 @@ export function HorseFooter() {
     const isTablet = m > 820 && m <= 1024;
     const grassCell = m < 640 ? 7 : isTablet ? 8 : 9;
     const grassBandH = Math.round(Math.max(58, Math.min(98, g * 0.125)));
-    const grassGroundOffset = Math.round(grassBandH * 0.42);
+    const grassGroundOffset = Math.round(grassBandH * 0.68);
     const zGap = isMobile ? 14 : isTablet ? 28 : 40;
-    const mobileSunReserve = isMobile ? 154 : 0;
+    const mobileSunReserve = isMobile ? 136 : 0;
     const gutter = m >= 1024 ? 88 : m >= 810 ? 32 : 16;
     const maxW = Math.min(m - 2 * gutter, 1360);
     const sunReserveX = isTablet ? gutter + 205 : 0;

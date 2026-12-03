@@ -77,6 +77,8 @@ export function ParticleEmblem({ src, alt, className = '' }: ParticleEmblemProps
 
       for (let py = Math.floor(step / 2); py < height; py += step) {
         for (let px = Math.floor(step / 2); px < width; px += step) {
+          // Radial crop keeps out faint JPEG border pixels at the canvas perimeter
+          if (Math.hypot(px / width - 0.5, py / height - 0.5) > 0.46) continue;
           const i = (Math.floor(py) * width + Math.floor(px)) * 4;
           const r = data[i];
           const g = data[i + 1];

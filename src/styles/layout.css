@@ -1391,10 +1391,10 @@
 .footer-particle-emblem {
   position: absolute;
   right: var(--page-gutter);
-  top: 186px;
+  top: 124px;
   z-index: 2;
-  width: 230px;
-  height: 230px;
+  width: 224px;
+  height: 224px;
   cursor: crosshair;
   touch-action: pan-y;
   user-select: none;
@@ -1408,9 +1408,9 @@
 
 @media (max-width: 1024px) {
   .footer-particle-emblem {
-    top: 210px;
-    width: 185px;
-    height: 185px;
+    top: 170px;
+    width: 176px;
+    height: 176px;
   }
 }
 
@@ -1419,9 +1419,9 @@
     position: relative;
     right: auto;
     top: auto;
-    margin: 4px var(--page-gutter) 10px auto;
-    width: 136px;
-    height: 136px;
+    margin: -6px var(--page-gutter) 8px auto;
+    width: 132px;
+    height: 132px;
   }
 }
 
