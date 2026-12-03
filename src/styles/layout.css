@@ -1507,7 +1507,7 @@
 
 @media (max-width: 820px) {
   .site-footer-andreas {
-    min-height: 680px;
+    min-height: max(700px, 92svh);
   }
 
   .site-footer-words {
