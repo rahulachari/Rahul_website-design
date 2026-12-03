@@ -1,0 +1,27 @@
+{
+  "name": "Rahul Achari — Web Design & Product Studio",
+  "short_name": "Rahul Achari",
+  "description": "Design-first web design and product engineering by Rahul Achari. Websites, interactive systems, and AI products.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#009EFF",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
