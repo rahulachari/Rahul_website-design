@@ -86,8 +86,8 @@ export function playKeyClick(stage: 'down' | 'up', volumeScale = 1): void {
 }
 
 /**
- * Plays sky-pixel bloom notes strictly in sync with page opening when autoplay is allowed
- * (never plays late during scrolling or touch gestures).
+ * Plays sky-pixel bloom notes strictly on initial Hero open when autoplay is already permitted
+ * and the user has not begun scrolling.
  */
 function schedulePixelSequence(ctx: AudioContext): void {
   if (introPlayed || !sharedNoise) return;
@@ -152,9 +152,15 @@ export function initOpeningPixelSound(): () => void {
   const ctx = getAudioContext();
   if (!ctx) return () => {};
 
-  // Play only during the actual hero opening (never attach touch/scroll hijack listeners)
-  if (ctx.state === 'running' && window.scrollY < 120) {
+  let didScroll = false;
+  const markScrolled = () => {
+    didScroll = true;
+  };
+  window.addEventListener('scroll', markScrolled, { passive: true, once: true });
+
+  if (ctx.state === 'running' && window.scrollY < 40) {
     schedulePixelSequence(ctx);
+    window.removeEventListener('scroll', markScrolled);
     return () => {};
   }
 
@@ -162,71 +168,41 @@ export function initOpeningPixelSound(): () => void {
     ctx
       .resume()
       .then(() => {
-        if (!introPlayed && ctx.state === 'running' && window.scrollY < 120) {
+        if (!introPlayed && !didScroll && ctx.state === 'running' && window.scrollY < 40) {
           schedulePixelSequence(ctx);
         }
       })
       .catch(() => {});
   } catch {
-    // Browser blocked pre-interaction autoplay cleanly
+    // Autoplay blocked cleanly until user clicks a button
   }
 
-  return () => {};
+  return () => {
+    window.removeEventListener('scroll', markScrolled);
+  };
 }
 
-// Strictly action buttons only — excludes project cards, service cards, FAQ items, nav/footer links, and video cards
+// Strictly action buttons only — excludes project cards, project videos, service stamp cards, FAQ cards, and nav/footer links
 const CLICK_SELECTOR =
   '.pills-cta, .pill-main, .andreas-horse-btn, .andreas-mobile-dots, .ask-cloud-submit, .ask-cloud-brief-link, button:not(.faq-card-btn):not(.stamp-card)';
 
 /**
- * Attaches mechanical keyboard click sounds strictly to actual UI buttons
- * (mouse plays down/up immediately; touch plays only on completed click so scrolling stays silent).
+ * Attaches mechanical keyboard click sounds strictly on completed clicks/taps of actual UI buttons
+ * so scrolling, dragging, cards, videos, services, and FAQ items remain completely silent.
  */
 export function installGlobalButtonSounds(): () => void {
-  let activeMouseBtn: Element | null = null;
-  let lastMouseDownAt = 0;
-
-  const resolveButton = (target: EventTarget | null): Element | null => {
-    if (!(target instanceof Element)) return null;
-    const match = target.closest(CLICK_SELECTOR);
-    if (!match || match.hasAttribute('data-sound')) return null;
-    if ((match as HTMLButtonElement).disabled) return null;
-    return match;
-  };
-
-  const onPointerDown = (e: PointerEvent) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    const match = resolveButton(e.target);
-    if (!match) return;
-    activeMouseBtn = match;
-    lastMouseDownAt = performance.now();
-    playKeyClick('down', 0.72);
-  };
-
-  const onPointerUp = () => {
-    if (!activeMouseBtn) return;
-    activeMouseBtn = null;
-    playKeyClick('up', 0.68);
-  };
-
   const onClick = (e: MouseEvent) => {
-    const match = resolveButton(e.target);
-    if (!match) return;
-    // Mouse already played down/up via pointer events; play here for touch taps or keyboard clicks
-    if (performance.now() - lastMouseDownAt < 500) return;
+    if (!(e.target instanceof Element)) return;
+    const match = e.target.closest(CLICK_SELECTOR);
+    if (!match || match.hasAttribute('data-sound')) return;
+    if ((match as HTMLButtonElement).disabled) return;
+
     playKeyClick('down', 0.72);
     window.setTimeout(() => playKeyClick('up', 0.68), 55);
   };
 
-  document.addEventListener('pointerdown', onPointerDown, { passive: true });
-  window.addEventListener('pointerup', onPointerUp, { passive: true });
-  window.addEventListener('pointercancel', onPointerUp, { passive: true });
   document.addEventListener('click', onClick, { passive: true });
-
   return () => {
-    document.removeEventListener('pointerdown', onPointerDown);
-    window.removeEventListener('pointerup', onPointerUp);
-    window.removeEventListener('pointercancel', onPointerUp);
     document.removeEventListener('click', onClick);
   };
 }

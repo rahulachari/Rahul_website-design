@@ -7,6 +7,7 @@ function BackToTopKeycap() {
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const pointerDownRef = useRef(false);
   const lastPointerDownAtRef = useRef(0);
+  const lastPointerTypeRef = useRef<string>('');
   const scrollTimerRef = useRef<number>(0);
   const [pressed, setPressed] = useState(false);
   const [pulseCount, setPulseCount] = useState(0);
@@ -39,8 +40,11 @@ function BackToTopKeycap() {
   const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     pointerDownRef.current = true;
     lastPointerDownAtRef.current = performance.now();
+    lastPointerTypeRef.current = e.pointerType;
     setPressed(true);
-    playKeyClick('down', 1);
+    if (e.pointerType !== 'touch') {
+      playKeyClick('down', 1);
+    }
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
         navigator.vibrate(12);
@@ -53,24 +57,28 @@ function BackToTopKeycap() {
     }
   };
 
-  const handlePointerRelease = () => {
+  const handlePointerRelease = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!pointerDownRef.current) return;
     pointerDownRef.current = false;
     setPressed(false);
     setPulseCount((c) => c + 1);
-    playKeyClick('up', 1);
+    if (e.pointerType !== 'touch') {
+      playKeyClick('up', 1);
+    }
   };
 
   const handleClick = () => {
-    const isKeyboardActivation = performance.now() - lastPointerDownAtRef.current > 900;
-    if (isKeyboardActivation) {
+    const recentNonTouch =
+      lastPointerTypeRef.current !== 'touch' &&
+      performance.now() - lastPointerDownAtRef.current < 900;
+    if (!recentNonTouch) {
       setPressed(true);
       playKeyClick('down', 1);
       window.setTimeout(() => {
         setPressed(false);
         setPulseCount((c) => c + 1);
         playKeyClick('up', 1);
-      }, 75);
+      }, 65);
     }
     if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
     scrollTimerRef.current = window.setTimeout(() => {
@@ -87,9 +95,9 @@ function BackToTopKeycap() {
       aria-label="Back to top"
       title="Back to top"
       onPointerMove={handlePointerMove}
-      onPointerLeave={() => {
+      onPointerLeave={(e) => {
         resetTilt();
-        if (pointerDownRef.current) handlePointerRelease();
+        if (pointerDownRef.current) handlePointerRelease(e);
       }}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerRelease}
