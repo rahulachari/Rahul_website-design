@@ -720,6 +720,8 @@ export function HorseFooter() {
 
       <BackToTopKeycap />
 
+      <BackToTopKeycap />
+
       <canvas ref={canvasRef} className="site-footer-horse" aria-hidden="true" />
     </footer>
   );

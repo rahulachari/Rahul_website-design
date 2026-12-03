@@ -78,10 +78,17 @@ function quantizeTone(val: number): number {
 }
 
 function boxDistance(px: number, py: number, box: BoxRect): number {
-  return Math.hypot(
-    Math.max(box.x - px, 0, px - (box.x + box.w)),
-    Math.max(box.y - py, 0, py - (box.y + box.h))
+  const rx = Math.min(box.w * 0.24, 56);
+  const ry = Math.min(box.h * 0.18, 22);
+  const ix = box.x + rx;
+  const iy = box.y + ry;
+  const iw = Math.max(0, box.w - rx * 2);
+  const ih = Math.max(0, box.h - ry * 2);
+  const rawD = Math.hypot(
+    Math.max(ix - px, 0, px - (ix + iw)),
+    Math.max(iy - py, 0, py - (iy + ih))
   );
+  return Math.max(0, rawD - Math.min(rx, ry) * 0.65);
 }
 
 function easeInOutCubic(t: number): number {
@@ -178,9 +185,9 @@ export function PixelSkyCanvas({
         const boxes = clearRef.current;
         const windShift = elapsedSec * (width / 40);
 
-        // Stepped sky clearing around copy bounding boxes (matching Hn in andreas.vision)
-        const clearRing = 2;
-        const featherSpan = 3;
+        // Organic dithered clearing around title & bio clouds (zero flat horizontal edges)
+        const clearRing = 1.25;
+        const featherSpan = 3.2;
         const featherTones = [4, 3, 2, 1];
         const freq = 2.4 / Math.max(480, width);
         const skyBottom = height - peek;
@@ -209,16 +216,15 @@ export function PixelSkyCanvas({
 
             let tone = quantizeTone(fbm(qx * freq, qy * freq * 2.1, seed));
 
-            // Organic dithered clearing around title & bio boxes
+            // Organic dithered clearing around title & bio clouds (curved, multi-step feather)
             if (boxes.length > 0) {
               const minD = Math.min(...boxes.map((b) => boxDistance(cx, cy, b))) / cell;
               if (minD === 0) {
                 tone = 4;
               } else {
-                const jitter =
-                  (hash2D(Math.round(cx / (cell * 4)), Math.round(cy / (cell * 3)), seed + 21) - 0.5) *
-                  2 *
-                  featherSpan;
+                const cloudWave = fbm((cx + windShift * 0.35) * freq * 3.4, cy * freq * 4.2, seed + 21);
+                const cellDither = hash2D(Math.round(x / cell), Math.round(y / cell), seed + 29);
+                const jitter = ((cloudWave - 0.5) * 1.45 + (cellDither - 0.5) * 0.55) * featherSpan;
                 const tDist = Math.max(0, minD - clearRing + jitter);
                 const forced = tDist === 0 ? 4 : featherTones[Math.ceil(tDist)] ?? -1;
                 if (forced > tone) tone = forced;
