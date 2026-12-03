@@ -1419,9 +1419,9 @@
     position: relative;
     left: auto;
     top: auto;
-    margin: 0 0 18px var(--page-gutter);
-    width: 132px;
-    height: 132px;
+    margin: 8px auto 16px;
+    width: 152px;
+    height: 152px;
   }
 }
 

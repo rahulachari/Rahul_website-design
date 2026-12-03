@@ -262,7 +262,7 @@ export function HorseFooter() {
     const t = 0.8;
     const wFactor = m >= 1200 ? t : m >= 810 ? t * 1.2 : t * 1.8;
     const zGap = m >= 810 ? 40 : 16;
-    const mobileSunReserve = m <= 820 ? 156 : 0;
+    const mobileSunReserve = m <= 820 ? 176 : 0;
     const crop = 17;
     const gutter = m >= 1024 ? 88 : m >= 810 ? 32 : 16;
     const maxW = Math.min(m - 2 * gutter, 1360);

@@ -63,8 +63,8 @@ export function ParticleEmblem({ src, alt, className = '' }: ParticleEmblemProps
       off.height = height;
       offCtx.clearRect(0, 0, width, height);
 
-      // Fit image cleanly inside square canvas
-      const scale = Math.min(width / img.naturalWidth, height / img.naturalHeight);
+      // Fit image cleanly inside square canvas (trim outer black margins slightly so sun reads crisp)
+      const scale = Math.min(width / img.naturalWidth, height / img.naturalHeight) * 1.12;
       const dw = img.naturalWidth * scale;
       const dh = img.naturalHeight * scale;
       const dx = (width - dw) / 2;
@@ -72,7 +72,7 @@ export function ParticleEmblem({ src, alt, className = '' }: ParticleEmblemProps
       offCtx.drawImage(img, dx, dy, dw, dh);
 
       const data = offCtx.getImageData(0, 0, width, height).data;
-      const step = width < 185 ? 3.5 : 4;
+      const step = width < 190 ? 2.6 : 3.6;
       const next: Particle[] = [];
 
       for (let py = Math.floor(step / 2); py < height; py += step) {
