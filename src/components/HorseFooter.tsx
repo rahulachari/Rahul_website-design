@@ -319,7 +319,7 @@ export function HorseFooter() {
     const startT = performance.now();
     const wrapSpan = m + box.w + 48;
     const startPos = box.x + box.w + 24;
-    const gallopSpeed = Math.max(58, m * 0.14);
+    const gallopSpeed = Math.max(28, m * 0.065);
 
     const drawFrame = (ts: number) => {
       const boxH = box.w * (21 / 25);
@@ -459,7 +459,7 @@ export function HorseFooter() {
       if (lensR === 0 && targetR === 0) pointer = null;
 
       if (inView) {
-        phase = (phase + dt / 480) % 1;
+        phase = (phase + dt / 760) % 1;
         runDist = (runDist + (dt / 1000) * gallopSpeed) % wrapSpan;
       }
 
