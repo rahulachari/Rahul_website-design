@@ -2,6 +2,191 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FOOTER_ZONES, SITE_INFO } from '../data/studioData';
 import { createCheckerPattern, fbm, hash2D } from './PixelSkyCanvas';
 
+function BackToTopKeycap() {
+  const btnRef = useRef<HTMLButtonElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const noiseBufRef = useRef<AudioBuffer | null>(null);
+  const pointerDownRef = useRef(false);
+  const lastPointerDownAtRef = useRef(0);
+  const scrollTimerRef = useRef<number>(0);
+  const [pressed, setPressed] = useState(false);
+  const [pulseCount, setPulseCount] = useState(0);
+
+  const ensureAudio = () => {
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      if (!noiseBufRef.current) {
+        const len = Math.floor(ctx.sampleRate * 0.03);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
+        }
+        noiseBufRef.current = buf;
+      }
+      return ctx;
+    } catch {
+      return null;
+    }
+  };
+
+  const playSwitchSound = (stage: 'down' | 'up') => {
+    const ctx = ensureAudio();
+    const noiseBuf = noiseBufRef.current;
+    if (!ctx || !noiseBuf) return;
+
+    try {
+      const now = ctx.currentTime;
+
+      // Crisp mechanical switch leaf transient
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = stage === 'down' ? 'bandpass' : 'highpass';
+      filter.frequency.setValueAtTime(stage === 'down' ? 2800 : 3600, now);
+      filter.Q.setValueAtTime(1.5, now);
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(stage === 'down' ? 0.52 : 0.28, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + (stage === 'down' ? 0.018 : 0.013));
+
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(now);
+
+      // Low-end housing thock (downstroke) / spring top-out tap (upstroke)
+      const osc = ctx.createOscillator();
+      const oGain = ctx.createGain();
+      osc.type = stage === 'down' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(stage === 'down' ? 215 : 280, now);
+      osc.frequency.exponentialRampToValueAtTime(
+        stage === 'down' ? 74 : 135,
+        now + (stage === 'down' ? 0.038 : 0.022)
+      );
+
+      oGain.gain.setValueAtTime(stage === 'down' ? 0.42 : 0.16, now);
+      oGain.gain.exponentialRampToValueAtTime(0.001, now + (stage === 'down' ? 0.042 : 0.024));
+
+      osc.connect(oGain);
+      oGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.048);
+    } catch {
+      // Audio playback blocked or unavailable; ignore cleanly
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
+      if (audioCtxRef.current && typeof audioCtxRef.current.close === 'function') {
+        audioCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'touch' || !btnRef.current) return;
+    const rect = btnRef.current.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+    const ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+    btnRef.current.style.setProperty('--rx', `${(-ny * 20).toFixed(2)}deg`);
+    btnRef.current.style.setProperty('--ry', `${(nx * 20).toFixed(2)}deg`);
+    btnRef.current.style.setProperty('--gx', `${((nx + 0.5) * 100).toFixed(1)}%`);
+    btnRef.current.style.setProperty('--gy', `${((ny + 0.5) * 100).toFixed(1)}%`);
+  };
+
+  const resetTilt = () => {
+    if (!btnRef.current) return;
+    btnRef.current.style.setProperty('--rx', '0deg');
+    btnRef.current.style.setProperty('--ry', '0deg');
+    btnRef.current.style.setProperty('--gx', '50%');
+    btnRef.current.style.setProperty('--gy', '25%');
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    pointerDownRef.current = true;
+    lastPointerDownAtRef.current = performance.now();
+    setPressed(true);
+    playSwitchSound('down');
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(12);
+      }
+    } catch {
+      // Haptics optional
+    }
+    if (e.pointerType === 'touch') {
+      resetTilt();
+    }
+  };
+
+  const handlePointerRelease = () => {
+    if (!pointerDownRef.current) return;
+    pointerDownRef.current = false;
+    setPressed(false);
+    setPulseCount((c) => c + 1);
+    playSwitchSound('up');
+  };
+
+  const handleClick = () => {
+    const isKeyboardActivation = performance.now() - lastPointerDownAtRef.current > 900;
+    if (isKeyboardActivation) {
+      setPressed(true);
+      playSwitchSound('down');
+      window.setTimeout(() => {
+        setPressed(false);
+        setPulseCount((c) => c + 1);
+        playSwitchSound('up');
+      }, 75);
+    }
+    if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = window.setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 115);
+  };
+
+  return (
+    <button
+      ref={btnRef}
+      type="button"
+      className={`footer-top-btn ${pressed ? 'is-pressed' : ''}`}
+      aria-label="Back to top"
+      title="Back to top"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={() => {
+        resetTilt();
+        if (pointerDownRef.current) handlePointerRelease();
+      }}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerRelease}
+      onPointerCancel={() => {
+        pointerDownRef.current = false;
+        setPressed(false);
+      }}
+      onClick={handleClick}
+    >
+      {pulseCount > 0 && <span key={pulseCount} className="footer-top-ring" aria-hidden="true" />}
+      <span className="footer-top-socket" aria-hidden="true" />
+      <span className="footer-top-cap">
+        <img src="/images/top-keycap.png" alt="Back to top" draggable={false} />
+        <span className="footer-top-sheen" aria-hidden="true" />
+      </span>
+    </button>
+  );
+}
+
 /**
  * Exact horse silhouette Path2D from andreas.vision (25x21 coordinate space)
  * + articulated galloping kinematics + pointer magnifying pixel-sky lens.
@@ -614,15 +799,7 @@ export function HorseFooter() {
         </ul>
       </div>
 
-      <button
-        type="button"
-        className="footer-top-btn"
-        aria-label="Back to top"
-        title="Back to top"
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      >
-        <img src="/images/top-keycap.png" alt="Back to top" />
-      </button>
+      <BackToTopKeycap />
 
       <canvas ref={canvasRef} className="site-footer-horse" aria-hidden="true" />
     </footer>
