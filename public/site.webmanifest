@@ -1,16 +1,20 @@
 {
-  "name": "RahulWeb — Rahul Achari | Website Designer & Full-Stack Developer",
+  "name": "RahulWeb — Rahul Achari",
   "short_name": "RahulWeb",
-  "description": "RahulWeb is the official portfolio of Rahul Achari, a Website Designer and Full-Stack Developer building modern, responsive websites, interactive UI/UX, and AI-powered web applications.",
+  "description": "Official portfolio of Rahul Achari — Website Designer & Full-Stack Developer.",
   "start_url": "/",
-  "scope": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
+  "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [
     {
       "src": "/logo.png",
-      "sizes": "96x96 192x192 512x512",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
       "type": "image/png"
     }
   ]
