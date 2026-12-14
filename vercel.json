@@ -4,14 +4,25 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/",
       "has": [
         {
           "type": "host",
           "value": "rahulweb.me"
         }
       ],
-      "destination": "https://www.rahulweb.me/:path*",
+      "destination": "https://www.rahulweb.me/",
+      "permanent": true
+    },
+    {
+      "source": "/(.+)",
+      "has": [
+        {
+          "type": "host",
+          "value": "rahulweb.me"
+        }
+      ],
+      "destination": "https://www.rahulweb.me/$1",
       "permanent": true
     },
     {
@@ -50,7 +61,7 @@
         },
         {
           "key": "Cross-Origin-Resource-Policy",
-          "value": "same-origin"
+          "value": "same-site"
         },
         {
           "key": "X-DNS-Prefetch-Control",
@@ -58,7 +69,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://mail.google.com mailto:; frame-ancestors 'self'; upgrade-insecure-requests;"
+          "value": "default-src 'self' https://www.rahulweb.me https://rahulweb.me; script-src 'self' https://www.rahulweb.me https://rahulweb.me; style-src 'self' 'unsafe-inline' https://www.rahulweb.me https://rahulweb.me; img-src 'self' data: blob: https://www.rahulweb.me https://rahulweb.me; media-src 'self' blob: https://www.rahulweb.me https://rahulweb.me; font-src 'self' data: https://www.rahulweb.me https://rahulweb.me; connect-src 'self' https://www.rahulweb.me https://rahulweb.me; manifest-src 'self' https://www.rahulweb.me https://rahulweb.me; object-src 'none'; base-uri 'self'; form-action 'self' https://www.rahulweb.me https://rahulweb.me https://mail.google.com mailto:; frame-ancestors 'self'; upgrade-insecure-requests;"
         }
       ]
     },
