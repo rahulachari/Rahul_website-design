@@ -26,6 +26,28 @@
       "permanent": true
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "webdesignerrrahul.vercel.app"
+        }
+      ],
+      "destination": "https://www.rahulweb.me/",
+      "permanent": true
+    },
+    {
+      "source": "/(.+)",
+      "has": [
+        {
+          "type": "host",
+          "value": "webdesignerrrahul.vercel.app"
+        }
+      ],
+      "destination": "https://www.rahulweb.me/$1",
+      "permanent": true
+    },
+    {
       "source": "/index.html",
       "destination": "/",
       "permanent": true
@@ -70,6 +92,21 @@
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self' https://www.rahulweb.me https://rahulweb.me; script-src 'self' https://www.rahulweb.me https://rahulweb.me; style-src 'self' 'unsafe-inline' https://www.rahulweb.me https://rahulweb.me; img-src 'self' data: blob: https://www.rahulweb.me https://rahulweb.me; media-src 'self' blob: https://www.rahulweb.me https://rahulweb.me; font-src 'self' data: https://www.rahulweb.me https://rahulweb.me; connect-src 'self' https://www.rahulweb.me https://rahulweb.me; manifest-src 'self' https://www.rahulweb.me https://rahulweb.me; object-src 'none'; base-uri 'self'; form-action 'self' https://www.rahulweb.me https://rahulweb.me https://mail.google.com mailto:; frame-ancestors 'self'; upgrade-insecure-requests;"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
         }
       ]
     },
