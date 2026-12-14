@@ -6,11 +6,11 @@
     <title>RahulWeb — Rahul Achari | Website Designer &amp; Full-Stack Developer</title>
     <meta
       name="description"
-      content="RahulWeb is the official portfolio of Rahul Achari, a Website Designer and Full-Stack Developer building modern, responsive websites, interactive UI/UX, and AI-powered web applications."
+      content="RahulWeb is the official portfolio of Rahul Achari — Web Designer, Website Designer, and Full-Stack Developer building modern, responsive websites, interactive UI/UX, and AI-powered web applications."
     />
     <meta
       name="keywords"
-      content="RahulWeb, rahulweb, rahulweb.me, Rahul Achari, Website Designer, Full-Stack Developer, Web Developer, UI/UX Designer, Portfolio"
+      content="RahulWeb, rahulweb, rahulweb.me, Rahul Achari, Web Designer, Website Designer, Full-Stack Developer, Web Developer, UI/UX Designer, Portfolio, Web Designer India"
     />
     <meta name="author" content="Rahul Achari" />
     <meta
@@ -74,28 +74,125 @@
         "@graph": [
           {
             "@type": "WebSite",
-            "name": "rahulweb.me",
-            "alternateName": ["RahulWeb", "rahulweb"],
+            "@id": "https://www.rahulweb.me/#website",
+            "name": "RahulWeb",
+            "alternateName": ["rahulweb.me", "rahulweb", "Rahul Achari"],
             "url": "https://www.rahulweb.me/",
-            "logo": "https://www.rahulweb.me/logo.png"
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://www.rahulweb.me/favicon.png",
+              "width": 192,
+              "height": 192
+            }
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://www.rahulweb.me/#webpage",
+            "url": "https://www.rahulweb.me/",
+            "name": "RahulWeb — Rahul Achari | Website Designer & Full-Stack Developer",
+            "description": "RahulWeb is the official portfolio of Rahul Achari — Web Designer, Website Designer, and Full-Stack Developer building modern, responsive websites, interactive UI/UX, and AI-powered web applications.",
+            "inLanguage": "en",
+            "isPartOf": { "@id": "https://www.rahulweb.me/#website" },
+            "about": { "@id": "https://www.rahulweb.me/#person" },
+            "primaryImageOfPage": {
+              "@type": "ImageObject",
+              "url": "https://www.rahulweb.me/og-image.png",
+              "width": 1200,
+              "height": 630
+            }
           },
           {
             "@type": "Person",
+            "@id": "https://www.rahulweb.me/#person",
             "name": "Rahul Achari",
-            "alternateName": "RahulWeb",
+            "alternateName": ["RahulWeb", "rahulweb"],
             "url": "https://www.rahulweb.me/",
             "image": "https://www.rahulweb.me/logo.png",
-            "jobTitle": "Website Designer & Full-Stack Developer",
+            "email": "mailto:rahulyc6@gmail.com",
+            "jobTitle": "Web Designer, Website Designer & Full-Stack Developer",
+            "worksFor": { "@id": "https://www.rahulweb.me/#studio" },
+            "address": {
+              "@type": "PostalAddress",
+              "addressCountry": "IN"
+            },
             "knowsAbout": [
+              "Web Design",
               "Website Design",
               "Full-Stack Web Development",
               "UI/UX Design",
               "Frontend Development",
+              "Interactive Motion",
               "AI Web Applications"
             ],
             "sameAs": [
               "https://github.com/rahulachari",
-              "https://www.linkedin.com/in/rahulyc"
+              "https://www.linkedin.com/in/rahulyc",
+              "https://rahulachari-portfolio.vercel.app/"
+            ]
+          },
+          {
+            "@type": "ProfessionalService",
+            "@id": "https://www.rahulweb.me/#studio",
+            "name": "RahulWeb — Rahul Achari Web Design Studio",
+            "url": "https://www.rahulweb.me/",
+            "logo": "https://www.rahulweb.me/logo.png",
+            "image": "https://www.rahulweb.me/og-image.png",
+            "email": "mailto:rahulyc6@gmail.com",
+            "founder": { "@id": "https://www.rahulweb.me/#person" },
+            "areaServed": ["India", "Worldwide"],
+            "serviceType": [
+              "Web Design",
+              "Website Design",
+              "Product & SaaS UI Design",
+              "Design Systems",
+              "AI & Voice Interfaces",
+              "Full-Stack Web Development"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://www.rahulweb.me/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is included when hiring you to design and build a business website?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Every build covers positioning & page structure, custom visual design & typography, responsive engineering across mobile, tablet, and desktop, interactive motion, SEO metadata, performance tuning, and full source-code ownership on your domain."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do ROVERA, Akshara, GSCMS, and VOICEOS (MAXI) translate to client work?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Together they cover the full spectrum of modern web design and engineering: high-trust commercial storytelling (ROVERA), geospatial real-estate UI (Akshara), clean enterprise ERP dashboards (GSCMS), and low-latency AI interfaces (VOICEOS)."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is your typical timeline and engagement model?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "A Brand & Website Sprint takes 2–3 weeks (fixed scope). Full Web App & SaaS Product UI builds run 4–6 weeks by milestone, and ongoing Studio Partner retainers work month-to-month for continuous launches."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Do you design in Figma or build directly in code?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Both—visual architecture happens rapidly in tokenized React & TypeScript so every scroll curve, hover state, and responsive breakpoint is verified live in the browser rather than guessing in static mockups."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Where can I view Rahul Achari’s broader portfolio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Visit rahulachari-portfolio.vercel.app for the full archive of 10+ shipped AI, healthcare, real-estate, and developer-tool applications alongside GitHub repositories."
+                }
+              }
             ]
           }
         ]
@@ -104,6 +201,40 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main>
+        <h1>RahulWeb — Rahul Achari | Web Designer, Website Designer &amp; Full-Stack Developer</h1>
+        <p>
+          Rahul Achari is a web designer, website designer, and product engineer building precise,
+          responsive websites, interactive UI/UX, design systems, and AI-powered web applications.
+        </p>
+        <section>
+          <h2>Selected Work</h2>
+          <ul>
+            <li>ROVERA — Editorial luxury real estate website for STTHIRA Developments</li>
+            <li>Akshara — Architectural plotted developments and GIS parcel discovery platform</li>
+            <li>GSCMS — Multi-warehouse ERP and supply chain web application</li>
+            <li>VOICEOS (MAXI) — AI voice assistant and automated customer workflow interface</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Web Design &amp; Development Services</h2>
+          <p>
+            Brand &amp; Website Sprints (2–3 weeks), Web App &amp; SaaS Product UI (4–6 weeks),
+            Design Systems, and AI &amp; Voice Interfaces.
+          </p>
+        </section>
+        <section>
+          <h2>Contact Rahul Achari</h2>
+          <p>
+            Email: rahulyc6@gmail.com | GitHub:
+            <a href="https://github.com/rahulachari" rel="noopener noreferrer">github.com/rahulachari</a>
+            | LinkedIn:
+            <a href="https://linkedin.com/in/rahulyc" rel="noopener noreferrer">linkedin.com/in/rahulyc</a>
+          </p>
+        </section>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
