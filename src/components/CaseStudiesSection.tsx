@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { PROJECTS, SITE_INFO, type ProjectItem } from '../data/studioData';
 
@@ -122,6 +122,8 @@ function ProjectVisualCard({ project }: { project: ProjectItem }) {
 }
 
 export function CaseStudiesSection() {
+  const [voiceListening, setVoiceListening] = useState(true);
+
   return (
     <section id="work" className="andreas-work-section" aria-labelledby="work-heading">
       <h2 id="work-heading" className="visually-hidden">
@@ -143,15 +145,34 @@ export function CaseStudiesSection() {
           ))}
         </div>
 
-        {/* Right 5fr + 5fr Visual Wall */}
+        {/* Right 5fr + 5fr Creative Visual Wall */}
         <aside className="work-wall-col" aria-label="Interactive experiments and studio capabilities">
           <div className="work-wall-grid">
+            {/* Tile 01: Interactive Design System Token Sandbox */}
             <a href="#services" className="lift-link wall-tile-link" data-flow="">
               <div className="lift-card wall-tile-card wall-tile-sky-flow">
                 <div className="lift-media-clip">
                   <div className="lift-media wall-art-sky">
                     <div className="wall-mini-window">
-                      <span className="wall-node-ring" />
+                      <div className="wall-win-bar">
+                        <span className="wall-win-dots" aria-hidden="true">
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                        <span className="wall-win-file">tokens.ts</span>
+                      </div>
+                      <div className="wall-win-body">
+                        <span className="wall-specimen-aa" aria-hidden="true">
+                          Aa
+                        </span>
+                        <div className="wall-swatches" aria-hidden="true">
+                          <i className="sw-blue" />
+                          <i className="sw-ink" />
+                          <i className="sw-ice" />
+                        </div>
+                        <span className="wall-node-ring" aria-hidden="true" />
+                      </div>
                       <span className="wall-node-label">Design System</span>
                     </div>
                   </div>
@@ -159,10 +180,17 @@ export function CaseStudiesSection() {
               </div>
             </a>
 
+            {/* Tile 02: Kinetic Orbital Blueprint */}
             <a href="#approach" className="lift-link wall-tile-link" data-flow="" data-flow-delay="1">
               <div className="lift-card wall-tile-card wall-tile-dark">
                 <div className="lift-media-clip">
                   <div className="lift-media wall-art-mosaic">
+                    <span className="wall-corner-tag" aria-hidden="true">
+                      01 // SYS
+                    </span>
+                    <div className="mosaic-orbit-ring" aria-hidden="true">
+                      <span className="mosaic-orbit-dot" />
+                    </div>
                     <div className="mosaic-orb">
                       <span>WEB</span>
                       <span>SYSTEMS</span>
@@ -173,20 +201,49 @@ export function CaseStudiesSection() {
               </div>
             </a>
 
-            <div className="lift-link wall-tile-link" data-flow="">
-              <div className="lift-card wall-tile-card wall-tile-slate">
+            {/* Tile 03: Live Interactive VOICEOS Waveform Stage */}
+            <div
+              className="lift-link wall-tile-link"
+              data-flow=""
+              role="button"
+              tabIndex={0}
+              aria-pressed={voiceListening}
+              aria-label="Toggle VOICEOS AI live waveform preview"
+              onClick={() => setVoiceListening((prev) => !prev)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setVoiceListening((prev) => !prev);
+                }
+              }}
+            >
+              <div
+                className={`lift-card wall-tile-card wall-tile-slate${voiceListening ? ' is-listening' : ''}`}
+              >
                 <div className="lift-media-clip">
-                  <div className="lift-media wall-art-center">
+                  <div className="lift-media wall-art-center wall-art-voice">
+                    <div className="voice-eq-bars" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                      <span />
+                    </div>
                     <div className="voice-pill-mock">
                       <span className="voice-orb" />
-                      <span style={{ fontSize: 11 }}>VOICEOS</span>
-                      <span className="voice-btn-chip">AI</span>
+                      <span className="voice-pill-name">VOICEOS</span>
+                      <span className="voice-btn-chip">{voiceListening ? 'AI · LIVE' : 'AI · PAUSE'}</span>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
+            {/* Tile 04: ROVERA Dusk Horizon & Architectural Ridge */}
             <a
               href="https://stthira.vercel.app/developments/rovera"
               target="_blank"
@@ -197,15 +254,34 @@ export function CaseStudiesSection() {
             >
               <div className="lift-card wall-tile-card wall-tile-amber">
                 <div className="lift-media-clip">
-                  <div className="lift-media wall-art-center">
+                  <div className="lift-media wall-art-center wall-art-amber">
                     <div className="amber-card-mock">
-                      <span>ROVERA · Live ↗</span>
+                      <span className="amber-sun-glow" aria-hidden="true" />
+                      <svg
+                        className="amber-horizon-svg"
+                        viewBox="0 0 180 64"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M0 48 L36 36 L68 42 L108 26 L142 38 L180 30 L180 64 L0 64 Z"
+                          fill="rgba(10, 9, 8, 0.72)"
+                        />
+                        <path
+                          d="M0 54 L46 46 L94 50 L138 40 L180 46"
+                          stroke="rgba(255, 200, 128, 0.35)"
+                          strokeWidth="1"
+                        />
+                      </svg>
+                      <span className="amber-tag-year">EST. 2026</span>
+                      <span className="amber-pill-label">ROVERA · Live ↗</span>
                     </div>
                   </div>
                 </div>
               </div>
             </a>
 
+            {/* Tile 05: GSCMS Live Multi-Hub ERP Telemetry Bento */}
             <a
               href="https://gscms.vercel.app/"
               target="_blank"
@@ -217,16 +293,41 @@ export function CaseStudiesSection() {
                 <div className="lift-media-clip">
                   <div className="lift-media wall-art-bento">
                     <div className="bento-mini-grid">
-                      <span className="b1" />
-                      <span className="b2" />
-                      <span className="b3" />
-                      <span className="b4" />
+                      <span className="b1 bento-cell">
+                        <span className="bento-kicker">GSCMS · SYNC</span>
+                        <svg className="bento-spark" viewBox="0 0 84 22" fill="none" aria-hidden="true">
+                          <polyline
+                            points="2,18 16,13 28,15 44,7 60,10 74,4 82,6"
+                            stroke="#7cf0a6"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                          <circle cx="82" cy="6" r="2.2" fill="#7cf0a6" />
+                        </svg>
+                      </span>
+                      <span className="b2 bento-cell">
+                        <span className="bento-kicker">HUBS</span>
+                        <b className="bento-stat">04</b>
+                      </span>
+                      <span className="b3 bento-cell">
+                        <div className="bento-bars" aria-hidden="true">
+                          <i style={{ height: '58%' }} />
+                          <i style={{ height: '92%' }} />
+                          <i style={{ height: '74%' }} />
+                        </div>
+                      </span>
+                      <span className="b4 bento-cell bento-cell-live">
+                        <i className="bento-live-dot" aria-hidden="true" />
+                        <span className="bento-kicker">ERP · Live ↗</span>
+                      </span>
                     </div>
                   </div>
                 </div>
               </div>
             </a>
 
+            {/* Tile 06: Akshara Topographic Parcel Survey Blueprint */}
             <a
               href="https://akshara-three.vercel.app/"
               target="_blank"
@@ -238,7 +339,39 @@ export function CaseStudiesSection() {
               <div className="lift-card wall-tile-card wall-tile-paper">
                 <div className="lift-media-clip">
                   <div className="lift-media wall-art-map">
-                    <span className="map-pin-box">Akshara ↗</span>
+                    <svg className="map-topo-svg" viewBox="0 0 220 146" fill="none" aria-hidden="true">
+                      <path
+                        d="M-10 34 Q 48 16 96 42 T 230 28"
+                        stroke="rgba(20, 174, 255, 0.25)"
+                        strokeWidth="1.2"
+                      />
+                      <path
+                        d="M-10 88 Q 64 56 126 94 T 235 84"
+                        stroke="rgba(20, 174, 255, 0.22)"
+                        strokeWidth="1.2"
+                      />
+                      <path
+                        d="M24 128 Q 96 106 168 124 T 226 112"
+                        stroke="rgba(17, 17, 17, 0.08)"
+                        strokeWidth="1"
+                      />
+                      <rect
+                        x="38"
+                        y="32"
+                        width="144"
+                        height="82"
+                        rx="6"
+                        stroke="rgba(255, 71, 87, 0.22)"
+                        strokeDasharray="3 3"
+                      />
+                    </svg>
+                    <span className="map-coord-tag" aria-hidden="true">
+                      GIS · PARCELS
+                    </span>
+                    <span className="map-pin-box">
+                      <i className="map-beacon-dot" aria-hidden="true" />
+                      <span>Akshara ↗</span>
+                    </span>
                   </div>
                 </div>
               </div>
